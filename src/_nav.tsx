@@ -9,7 +9,7 @@ import {
   cilSpeedometer,
 } from '@coreui/icons'
 import { CNavGroup, CNavItem, CNavTitle } from '@coreui/react-pro'
-import { Translation } from 'react-i18next'
+import { PATHS} from '@/routes'
 
 export type Badge = {
   color: string
@@ -28,113 +28,124 @@ export type NavItem = {
   roles?: string[]
 }
 
+
+
+export const MENU_PATHS = {
+ADMINISTRACION_MENU_PATH :'/administracion',
+USUARIOS_MENU_PATH : '/usuarios',
+BILBIOTECA_MENU_PATH : '/biblioteca',
+LIBRO_MENU_PATH : '/libro',
+REPORTE_MENU_PATH : '/reportes',
+} as const
+
+
 const _nav: NavItem[] = [
   {
     component: CNavItem,
     name: 'Dashboard',
-    to: '/dashboard',
+    to: PATHS.DASHBOARD_PATH,
     icon: <CIcon icon={cilSpeedometer} customClassName="nav-icon" style={{ color: 'white' }} />,
   },
   {
     component: CNavTitle,
-    name: <Translation>{(t) => t('ADMINISTRACIÓN')}</Translation>,
+    name: 'ADMINISTRACIÓN',
   },
   {
     component: CNavGroup,
-    name: <Translation>{(t) => t('Administración')}</Translation>,
-    to: '/administracion',
+    name: 'Administración',
+    to: MENU_PATHS.ADMINISTRACION_MENU_PATH,
     icon: <CIcon icon={cilPuzzle} customClassName="nav-icon" style={{color:'white'
     }}/>,
     items: [
       {
         component: CNavItem,
         name: 'Usuarios',
-        to: '/administracion/usuarios',
+        to: PATHS.ADMINISTRACION_USUARIOS_PATH,
       },
       {
         component: CNavItem,
         name: 'Permisos y Roles',
-        to: '/administracion/permisosyroles',
+        to: PATHS.ADMINISTRACION_PERMISOS_ROLES_PATH,
       },
     ],
   },
   {
     component: CNavTitle,
-    name: <Translation>{(t) => t('ADMINISTRACION USUARIOS')}</Translation>,
+    name: 'ADMINISTRACION USUARIOS',
   },
   {
     component: CNavGroup,
-    name: <Translation>{(t) => t('Gestion de Usuarios')}</Translation>,
-    to: '/usuarios',
+    name: 'Gestion de Usuarios',
+    to: MENU_PATHS.USUARIOS_MENU_PATH,
     icon: <CIcon icon={cilPeople} customClassName="nav-icon" style={{color:'white'}}/>,
     items: [
       {
         component: CNavItem,
         name: 'Registrados',
-        to: '/usuarios/registrados',
+        to: PATHS.USUARIOS_REGISTRADOS_PATH,
       },
       {
         component: CNavItem,
         name: 'Renovaciones y Nuevos',
-        to: '/usuarios/renovaciones',
+        to: PATHS.USUARIOS_RENOVACIONES_PATH,
       },
     ],
   },
   {
     component: CNavTitle,
-    name: <Translation >{(t) => t('BIBLIOTECA')}</Translation>,
+    name: 'BIBLIOTECA',
   },
   {
     component: CNavGroup,
-    name: <Translation>{(t) => t('Biblioteca')}</Translation>,
-    to: '/biblioteca',
+    name: 'Biblioteca',
+    to: MENU_PATHS.BILBIOTECA_MENU_PATH,
     icon: <CIcon icon={cilLibraryBuilding} customClassName="nav-icon" style={{color:"white"}}/>,
     items: [
       {
         component: CNavItem,
         name: 'Inventario',
-        to: '/biblioteca/inventario',
+        to: PATHS.BIBLIOTECA_INVENTARIO_PATH,
       },
       {
         component: CNavItem,
         name: 'Préstamos y Devolucion',
-        to: '/biblioteca/prestamos',
+        to: PATHS.BIBLIOTECA_PRESTAMOS_PATH,
       },
       {
         component: CNavItem,
         name: 'Sancionados',
-        to: '/biblioteca/sancionados',
+        to: PATHS.BIBLIOTECA_SANCIONADOS_PATH,
       },
       {
         component: CNavGroup,
         name: 'Detalles de Libros',
-        to: '/libro',
+        to: MENU_PATHS.LIBRO_MENU_PATH,
         icon: <CIcon icon={cilBook} customClassName="nav-icon" style={{color:'white'}}/>,
         items: [
           {
             component: CNavItem,
             name: 'Categorías',
-            to: '/libro/categorias',
+            to: PATHS.LIBRO_CATEGORIAS_PATH,
           },
           {
             component: CNavItem,
             name: 'Editoriales',
-            to: '/libro/editoriales',
+            to: PATHS.LIBRO_EDITORIALES_PATH,
           },
           {
             component: CNavItem,
             name: 'Proveedores',
-            to: '/libro/proveedores',
+            to: PATHS.LIBRO_PROVEEDORES_PATH,
           },
           {
             component: CNavItem,
             name: 'Autores',
-            to: '/libro/autores',
+            to: PATHS.LIBRO_AUTORES_PATH,
           },
           {
             component: CNavItem,
             name: 'Géneros',
-            to: '/libro/generos',
+            to: PATHS.LIBRO_GENEROS_PATH,
           },
         ],
       },
@@ -142,33 +153,33 @@ const _nav: NavItem[] = [
   },
   {
     component: CNavTitle,
-    name: <Translation>{(t) => t('REPORTES')}</Translation>,
+    name: 'REPORTES',
   },
   {
     component: CNavGroup,
-    name: <Translation>{(t) => t('Reportes')}</Translation>,
-    to: '/reportes',
+    name: 'Reportes',
+    to: MENU_PATHS.REPORTE_MENU_PATH,
     icon: <CIcon icon={cilPencil} customClassName="nav-icon" style={{color:'white'}}/>,
     items: [
       {
         component: CNavItem,
         name: 'Reporte de Usuarios',
-        to: '/reportes/usuarios',
+        to: PATHS.REPORTE_USUARIOS_PATH,
       },
       {
         component: CNavItem,
         name: 'Reporte de Préstamos',
-        to: '/reportes/prestamos',
+        to: PATHS.REPORTE_PRESTAMOS_PATH,
       },
       {
         component: CNavItem,
         name: 'Reporte de Inventario',
-        to: '/reportes/inventario',
+        to: PATHS.REPORTE_INVENTARIO_PATH,
       },
       {
         component: CNavItem,
         name: 'Reporte de Tejuelos',
-        to: '/reportes/tejuelos',
+        to: PATHS.REPORTE_TEJUELOS_PATH,
       },
     ],
   },

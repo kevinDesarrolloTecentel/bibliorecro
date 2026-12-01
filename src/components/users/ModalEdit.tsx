@@ -63,6 +63,7 @@ const ModalEdit = ({ userState, onUserChanged }: ModalEditProps) => {
             size="lg"
             visible={userState.modalEdit}
             onClose={() => userState.setModalEdit(false)}
+            backdrop="static"
         >
             <CModalHeader>
                 <CModalTitle className=" mb-1 text-body d-flex align-items-center gap-2">

@@ -11,6 +11,7 @@ import {
   addGenero,
   updateGenero,
   removeGenero,
+  resetGeneros,
 } from '@/slices/detallesLibroSlice'
 
 export type GeneroLItem = GeneroLib
@@ -110,7 +111,7 @@ export const useGeneroL = ({
       setLoadingGenerol(true)
       try {
         const q = searchQuery.trim()
-        const response = await ListarGeneroLib({ page, search: q, per_page: 10 })
+        const response = await ListarGeneroLib({ page, nombre: q, per_page: 10 })
         let rawList: any[] = []
         let total = 0
         let lastPage = 1
@@ -163,12 +164,17 @@ export const useGeneroL = ({
     [dispatch],
   )
 
-  // Carga inicial
+  // Carga inicial y limpieza al salir del módulo
   useEffect(() => {
     if (autoFetch) {
       fetchGenerol(1, '')
     }
-  }, [autoFetch, fetchGenerol])
+    return () => {
+      if (autoFetch) {
+        dispatch(resetGeneros())
+      }
+    }
+  }, [autoFetch, fetchGenerol, dispatch])
 
   // Búsqueda con debounce en servidor (400ms) evitando doble fetch en primer render
   useEffect(() => {

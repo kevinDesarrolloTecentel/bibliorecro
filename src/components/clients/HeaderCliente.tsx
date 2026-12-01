@@ -33,7 +33,11 @@ const HeaderCliente = ({ personaState }: { personaState: ReturnType<typeof usePe
             color="success"
             size="sm"
             variant="outline"
-            className="hover:text-white shadow-sm" onClick={() => personaState.handleAbrirCrear ? personaState.handleAbrirCrear() : personaState.setModalRegister(true)}
+            className="hover:text-white shadow-sm"
+            onClick={(e) => {
+              (e.currentTarget as HTMLElement)?.blur()
+              personaState.handleAbrirCrear ? personaState.handleAbrirCrear() : personaState.setModalRegister(true)
+            }}
           >
             <CIcon icon={cilUserPlus} className="me-1" />
             <span>Nuevo Usuario</span>

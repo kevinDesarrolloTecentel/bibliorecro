@@ -39,6 +39,8 @@ const LibCategoriaModal: React.FC<LibCategoriaProps> = ({ visible, setVisible })
   const {
     libros,
     categorias,
+    categoriasLoading,
+    categoriasPagination,
     selectedValue,
     setSelectedValue,
     handleReset,
@@ -165,6 +167,9 @@ const LibCategoriaModal: React.FC<LibCategoriaProps> = ({ visible, setVisible })
                   value={selectedValue?.value ?? ''}
                   onChange={handleCategoryChange}
                   options={categorias}
+                  loading={categoriasLoading && categorias.length === 0}
+                  pagination={categoriasPagination}
+                  selectedLabel={selectedValue?.label}
                   placeholder="Seleccione o escriba para buscar..."
                 />
               </CCol>

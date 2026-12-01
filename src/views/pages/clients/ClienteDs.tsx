@@ -573,7 +573,11 @@ const ClienteDs = () => {
                                     color="primary"
                                     variant="outline"
                                     size="sm"
-                                    className="hover:text-white shadow-sm" onClick={() => personaState.handleAbrirEditar(item)}
+                                    className="hover:text-white shadow-sm"
+                                    onClick={(e) => {
+                                      (e.currentTarget as HTMLElement)?.blur()
+                                      personaState.handleAbrirEditar(item)
+                                    }}
                                   >
                                     <CIcon icon={cilPencil} />
                                     <span>Editar Usuario</span>
@@ -584,7 +588,11 @@ const ClienteDs = () => {
                                     color="danger"
                                     variant="outline"
                                     size="sm"
-                                    className="hover:text-white shadow-sm" onClick={() => handleConfirmarEliminar(item)}
+                                    className="hover:text-white shadow-sm"
+                                    onClick={(e) => {
+                                      (e.currentTarget as HTMLElement)?.blur()
+                                      handleConfirmarEliminar(item)
+                                    }}
                                   >
                                     <CIcon icon={cilTrash} />
                                     <span>Eliminar Usuario</span>

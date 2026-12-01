@@ -6,6 +6,8 @@ export interface AdminUsuario {
   NICK_USUARIO?: string | null
   NOMBRES_USUARIO?: string | null
   PASSWORD_USUARIO?: string | null
+  PASSWORD_ACTUAL?: string | null
+  PASSWORD_USUARIO_confirmation?: string | null
   ESTADO_USUARIO?: number | string | null
   FECHA_REGISTRO?: string | null
 

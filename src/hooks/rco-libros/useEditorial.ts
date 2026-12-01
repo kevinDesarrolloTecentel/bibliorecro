@@ -11,6 +11,7 @@ import {
   addEditorial,
   updateEditorial,
   removeEditorial,
+  resetEditoriales,
 } from '@/slices/detallesLibroSlice'
 
 export type EditorialItem = Editorial
@@ -96,7 +97,7 @@ export const useEditorial = ({
       setLoadingEditorial(true)
       try {
         const q = searchQuery.trim()
-        const response = await ListarEditLib({ page, search: q, per_page: 10 })
+        const response = await ListarEditLib({ page, nombre: q, per_page: 10 })
         let rawList: any[] = []
         let total = 0
         let lastPage = 1
@@ -153,12 +154,17 @@ export const useEditorial = ({
     [dispatch],
   )
 
-  // Carga inicial
+  // Carga inicial y limpieza al salir del módulo
   useEffect(() => {
     if (autoFetch) {
       fetchEditoriales(1, '')
     }
-  }, [autoFetch, fetchEditoriales])
+    return () => {
+      if (autoFetch) {
+        dispatch(resetEditoriales())
+      }
+    }
+  }, [autoFetch, fetchEditoriales, dispatch])
 
   // Búsqueda con debounce en servidor
   useEffect(() => {

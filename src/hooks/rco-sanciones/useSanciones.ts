@@ -9,7 +9,7 @@ import {
   removerSancionDeLista,
   SancionItem,
 } from '@/slices/sancionSlice'
-import { QuitarSancion } from '@/Service/rco/Sanciones'
+import { QuitarSancion } from '@/Service/rco/Prestamos'
 import { listarPersonas } from '@/Service/tab/Persona'
 import { formatFecha } from '@/utils/dateUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'

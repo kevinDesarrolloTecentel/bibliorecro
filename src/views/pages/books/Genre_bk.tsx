@@ -100,7 +100,7 @@ const Genre = () => {
             </CCardHeader>
             <CCardBody className="p-3">
               <label className="form-label small fw-semibold text-muted">
-                Buscar el Género por el Nombre:
+                Buscar género por Nombre:
               </label>
               <CInputGroup className="mb-3">
                 <CInputGroupText className="bg-body">

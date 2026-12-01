@@ -12,7 +12,7 @@ interface PublicRouteProps {
 
 export const PublicRoute: React.FC<PublicRouteProps> = ({
   children,
-  defaultRedirect = '/dashboard',
+  defaultRedirect = '/',
 }) => {
   const location = useLocation()
   const isAuthenticated = useSelector((state: RootState) => state.auth.isAuthenticated)

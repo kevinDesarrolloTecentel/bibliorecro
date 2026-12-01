@@ -1,5 +1,5 @@
 import { useSelector, useDispatch } from 'react-redux'
-import { clearAuthSession, saveAuthCookie, saveUserStorage } from '@/utils/auth'
+import { clearAuthSession, saveUserStorage } from '@/utils/auth'
 import { RootState } from '@/store'
 import { loginSuccess, logoutSuccess, AuthUser, MisPermisosData, LoginCredentials } from '@/slices/authSlice'
 import { AdminRol } from '@/models/adm/rol.model'
@@ -9,6 +9,7 @@ import Swal from 'sweetalert2'
 import { login, logout as apiLogout } from '@/Service/adm/AdminUser'
 import { obtenerMisPermisos } from '@/Service/adm/Permisos'
 import { normalizePath } from '@/hooks/auth/usePermissions'
+import { PATHS } from '@/routes'
 
 export const useAuth = () => {
   const dispatch = useDispatch()
@@ -49,8 +50,7 @@ export const useAuth = () => {
         (response?.data && (response.data.ID_USUARIO !== undefined || response.data.NICK_USUARIO !== undefined)
           ? response.data
           : null)
-      const rawToken = response?.token || response?.data?.token
-      const rawExpiresIn = Number(response?.expires_in || response?.data?.expires_in || 3600)
+      const rawExpiresIn = Number(response?.expires_in || response?.data?.expires_in)
 
       const rawEstado = rawUser?.ESTADO_USUARIO
       if (
@@ -69,12 +69,7 @@ export const useAuth = () => {
         return
       }
 
-      // 1. Guardar token si viene en el cuerpo JSON (fallback); en modo HttpOnly el navegador ya lo recibió vía Set-Cookie
-      if (rawToken) {
-        saveAuthCookie(rawToken, rawExpiresIn)
-      }
-
-      // 2. Consultar mis-permisos para obtener todos los roles y módulos reales asignados
+      // 1. Consultar mis-permisos para obtener todos los roles y módulos reales asignados
       let misPermisosData: MisPermisosData = response?.permisos || response?.data?.permisos
       try {
         const misPermRes = await obtenerMisPermisos()
@@ -96,8 +91,8 @@ export const useAuth = () => {
       // Usuario depurado estricto
       const fullUserData: AuthUser = {
         ID_USUARIO: rawUser?.ID_USUARIO,
-        NICK_USUARIO: rawUser?.NICK_USUARIO || cleanNick,
-        NOMBRES_USUARIO: rawUser?.NOMBRES_USUARIO || rawUser?.NICK_USUARIO || cleanNick,
+        NICK_USUARIO: rawUser?.NICK_USUARIO,
+        NOMBRES_USUARIO: rawUser?.NOMBRES_USUARIO,
         FECHA_REGISTRO: rawUser?.FECHA_REGISTRO,
         ESTADO_USUARIO: rawUser?.ESTADO_USUARIO ?? 1,
         expires_in: rawExpiresIn,
@@ -110,7 +105,7 @@ export const useAuth = () => {
         MODULOS: Array.isArray(misPermisosData?.MODULOS) ? misPermisosData.MODULOS : [],
       }
 
-      let targetRoute = '/dashboard'
+      let targetRoute: string = PATHS.DASHBOARD_PATH
 
       if (cleanPermisos.MODULOS && cleanPermisos.MODULOS.length > 0) {
         let totalPantallas = 0
@@ -138,7 +133,7 @@ export const useAuth = () => {
           return
         }
 
-        if (!rutasDisponibles.includes('/dashboard') && rutasDisponibles.length > 0) {
+        if (!rutasDisponibles.includes(PATHS.DASHBOARD_PATH) && rutasDisponibles.length > 0) {
           targetRoute = rutasDisponibles[0]
         }
       }
@@ -172,7 +167,7 @@ export const useAuth = () => {
         lowerText.includes('desactiv') ||
         error?.response?.status === 403
       ) {
-        title = 'Usuario inactivo'
+        title = 'Error al iniciar sesión'
       } else if (lowerText.includes('no encontrado')) {
         title = 'Usuario no encontrado'
       } else if (lowerText.includes('contrase') || lowerText.includes('password')) {

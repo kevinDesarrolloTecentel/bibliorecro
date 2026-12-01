@@ -1,5 +1,4 @@
 import React, { LazyExoticComponent, FC, ReactNode, ComponentType } from 'react'
-import { Translation } from 'react-i18next'
 import { normalizePath } from '@/hooks/auth/usePermissions'
 
 export type Route = {
@@ -13,7 +12,10 @@ export type Route = {
   routes?: Route[]
 }
 
+//Dashboard
 const Dashboard = React.lazy(() => import('./views/dashboard/Dashboard'))
+
+//Perfil
 const Profile = React.lazy(() => import('./views/pages/profile/Profile'))
 
 // Admin
@@ -40,139 +42,128 @@ const RP_prest = React.lazy(() => import('./views/pages/reports/Reports_loands')
 const RP_in = React.lazy(() => import('./views/pages/reports/Reports_Inventary'))
 const RP_tej = React.lazy(() => import('./views/pages/reports/Reports_teju'))
 
+
+// Exportar Rutas
+export const PATHS = {
+DASHBOARD_PATH :'/dashboard',
+ADMINISTRACION_USUARIOS_PATH : '/administracion/usuarios',
+ADMINISTRACION_PERMISOS_ROLES_PATH : '/administracion/permisosyroles',
+PERFIL_PATH : '/perfil',
+USUARIOS_REGISTRADOS_PATH : '/usuarios/registrados',
+USUARIOS_RENOVACIONES_PATH : '/usuarios/renovaciones',
+BIBLIOTECA_INVENTARIO_PATH : '/biblioteca/inventario' ,
+BIBLIOTECA_PRESTAMOS_PATH : '/biblioteca/prestamos',
+BIBLIOTECA_SANCIONADOS_PATH : '/biblioteca/sancionados',
+LIBRO_CATEGORIAS_PATH : '/libro/categorias',
+LIBRO_EDITORIALES_PATH : '/libro/editoriales',
+LIBRO_PROVEEDORES_PATH : '/libro/proveedores',
+LIBRO_AUTORES_PATH : '/libro/autores',
+LIBRO_GENEROS_PATH : '/libro/generos',
+REPORTE_USUARIOS_PATH : '/reportes/usuarios',
+REPORTE_PRESTAMOS_PATH : '/reportes/prestamos',
+REPORTE_INVENTARIO_PATH : '/reportes/inventario',
+REPORTE_TEJUELOS_PATH : '/reportes/tejuelos'
+
+} as const
+
+
+
 const routes: Route[] = [
-  { path: '/', exact: true, name: <Translation>{(t) => t('Inicio')}</Translation> },
+  { path: '/', exact: true, name: 'Inicio' },
   {
-    path: '/dashboard',
-    name: <Translation>{(t) => t('dashboard')}</Translation>,
+    path: PATHS.DASHBOARD_PATH,
+    name: 'Dashboard',
     element: Dashboard,
   },
 
   {
-    path: '/administracion',
-    exact: true,
-    name: 'Administración',
-    element: User,
-  },
-  {
-    path: '/administracion/usuarios',
+    path: PATHS.ADMINISTRACION_USUARIOS_PATH,
     name: 'Usuarios',
     element: User,
   },
   {
-    path: '/administracion/permisosyroles',
+    path: PATHS.ADMINISTRACION_PERMISOS_ROLES_PATH,
     name: 'Permisos y Roles',
     element: PermisosRoles,
   },
   {
-    path: '/perfil',
-    name: 'Perfil',
+    path: PATHS.PERFIL_PATH,
+    name: 'Perfil de Usuario',
     element: Profile,
   },
 
   {
-    path: '/usuarios/registrados',
+    path: PATHS.USUARIOS_REGISTRADOS_PATH,
     name: 'Registrados',
     element: Cliente,
   },
   {
-    path: '/usuarios/renovaciones',
+    path: PATHS.USUARIOS_RENOVACIONES_PATH,
     name: 'Renovaciones y Nuevos',
     element: Renovate,
   },
 
   {
-    path: '/biblioteca/inventario',
+    path: PATHS.BIBLIOTECA_INVENTARIO_PATH,
     name: 'Inventario',
     element: Inventary,
   },
   {
-    path: '/biblioteca/prestamos',
+    path: PATHS.BIBLIOTECA_PRESTAMOS_PATH,
     name: 'Préstamos y Devoluciones',
     element: Loands,
   },
   {
-    path: '/biblioteca/sancionados',
+    path: PATHS.BIBLIOTECA_SANCIONADOS_PATH,
     name: 'Sancionados',
     element: BooksRT,
   },
   {
-    path: '/biblioteca/devoluciones',
-    name: 'Sancionados',
-    element: BooksRT,
-  },
-
-  {
-    path: '/libro/categorias',
-    name: 'Categoria',
+    path: PATHS.LIBRO_CATEGORIAS_PATH,
+    name: 'Categorias',
     element: Category,
   },
   {
-    path: '/libro/editoriales',
-    name: 'Editorial',
+    path: PATHS.LIBRO_EDITORIALES_PATH,
+    name: 'Editoriales',
     element: Editorial,
   },
   {
-    path: '/libro/proveedores',
-    name: 'Proveedor',
+    path: PATHS.LIBRO_PROVEEDORES_PATH,
+    name: 'Proveedores',
     element: Supplier,
   },
   {
-    path: '/libro/autores',
-    name: 'Autor',
+    path: PATHS.LIBRO_AUTORES_PATH,
+    name: 'Autores',
     element: Author,
   },
   {
-    path: '/libro/generos',
-    name: 'Genero',
+    path: PATHS.LIBRO_GENEROS_PATH,
+    name: 'Géneros',
     element: Genre,
   },
 
   {
-    path: '/reportes',
-    exact: true,
-    name: 'Reportes',
-    element: RP_usu,
-  },
-  {
-    path: '/reportes/usuarios',
+    path: PATHS.REPORTE_USUARIOS_PATH,
     name: 'Reporte de Usuarios',
     element: RP_usu,
   },
   {
-    path: '/reportes/prestamos',
-    name: 'Reporte de Prestamos',
+    path: PATHS.REPORTE_PRESTAMOS_PATH,
+    name: 'Reporte de Préstamos',
     element: RP_prest,
   },
   {
-    path: '/reportes/inventario',
+    path: PATHS.REPORTE_INVENTARIO_PATH,
     name: 'Reporte de Inventario',
     element: RP_in,
   },
   {
-    path: '/reportes/tejuelos',
+    path: PATHS.REPORTE_TEJUELOS_PATH,
     name: 'Reporte de Tejuelos',
     element: RP_tej,
   },
-
-  // Aliases / Rutas cortas (redirigen al permiso canónico de la BD)
-  { path: '/perfil', element: Profile, permission: '/perfil' },
-  { path: '/usuarios', element: User, permission: '/administracion/usuarios' },
-  { path: '/permisosyroles', element: PermisosRoles, permission: '/administracion/permisosyroles' },
-  { path: '/clientes', element: Cliente, permission: '/usuarios/registrados' },
-  { path: '/renovacion-usuarios', element: Renovate, permission: '/usuarios/renovaciones' },
-  { path: '/inventariado', element: Inventary, permission: '/biblioteca/inventario' },
-  { path: '/prestamos', element: Loands, permission: '/biblioteca/prestamos' },
-  { path: '/devoluciones', element: BooksRT, permission: '/biblioteca/sancionados' },
-  { path: '/categorias', element: Category, permission: '/libro/categorias' },
-  { path: '/editorial', element: Editorial, permission: '/libro/editoriales' },
-  { path: '/proveedor', element: Supplier, permission: '/libro/proveedores' },
-  { path: '/autor', element: Author, permission: '/libro/autores' },
-  { path: '/generos', element: Genre, permission: '/libro/generos' },
-  { path: '/reporte-usuarios', element: RP_usu, permission: '/reportes/usuarios' },
-  { path: '/reporte-prestamos', element: RP_prest, permission: '/reportes/prestamos' },
-  { path: '/reporte-inventario', element: RP_in, permission: '/reportes/inventario' },
-  { path: '/reporte-tejuelo', element: RP_tej, permission: '/reportes/tejuelos' },
 ]
 
 export const existingPaths: Set<string> = new Set(

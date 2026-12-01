@@ -3,7 +3,9 @@ import { useCatalogos } from '../tab-catalogos/useCatalogos'
 import Swal from 'sweetalert2'
 import {
   filterOnlyDigits,
+  filterAlphanumeric,
   filterOnlyLetters,
+  isTipoPasaporte,
   validatePersonaField,
   validateAllPersonaRegister,
   FormErrors,
@@ -72,6 +74,8 @@ export const usePersonaRegister = ({
     loading: loadingCatalogos,
   } = useCatalogos(true)
 
+  const esPasaporte = isTipoPasaporte(formData.ID_TIPOIDENTIFICACION, tiposIdentificacion)
+
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
   ) => {
@@ -79,16 +83,49 @@ export const usePersonaRegister = ({
 
     let finalValue = value
 
-    if (name === 'IDENTIFICACION_PERSONA' || name === 'TELEFONO_PERSONA' || name === 'CELULAR_PERSONA') {
+    if (name === 'IDENTIFICACION_PERSONA') {
+      finalValue = esPasaporte ? filterAlphanumeric(value, 13) : filterOnlyDigits(value, 10)
+    } else if (name === 'TELEFONO_PERSONA' || name === 'CELULAR_PERSONA') {
       finalValue = filterOnlyDigits(value, 10)
     } else if (name === 'NOMBRE_PERSONA' || name === 'APELLIDO_PERSONA') {
       finalValue = filterOnlyLetters(value).toUpperCase()
     }
 
+    if (name === 'ID_TIPOIDENTIFICACION') {
+      const nextEsPasaporte = isTipoPasaporte(value, tiposIdentificacion)
+      const sanitizedIdent = nextEsPasaporte
+        ? filterAlphanumeric(formData.IDENTIFICACION_PERSONA || '', 13)
+        : filterOnlyDigits(formData.IDENTIFICACION_PERSONA || '', 10)
+
+      setFormData((prev) => ({
+        ...prev,
+        ID_TIPOIDENTIFICACION: value,
+        IDENTIFICACION_PERSONA: sanitizedIdent,
+      }))
+
+      setErrors((prev) => {
+        const updated = { ...prev }
+        if (errors.ID_TIPOIDENTIFICACION || touched.ID_TIPOIDENTIFICACION) {
+          const tipoErr = validatePersonaField('ID_TIPOIDENTIFICACION', value)
+          if (tipoErr) updated.ID_TIPOIDENTIFICACION = tipoErr
+          else delete updated.ID_TIPOIDENTIFICACION
+        }
+        if (errors.IDENTIFICACION_PERSONA || touched.IDENTIFICACION_PERSONA) {
+          const identErr = validatePersonaField('IDENTIFICACION_PERSONA', sanitizedIdent, {
+            esPasaporte: nextEsPasaporte,
+          })
+          if (identErr) updated.IDENTIFICACION_PERSONA = identErr
+          else delete updated.IDENTIFICACION_PERSONA
+        }
+        return updated
+      })
+      return
+    }
+
     setFormData((prev) => ({ ...prev, [name]: finalValue }))
 
     if (errors[name] || touched[name]) {
-      const fieldError = validatePersonaField(name, finalValue)
+      const fieldError = validatePersonaField(name, finalValue, { esPasaporte })
       setErrors((prev) => {
         const updated = { ...prev }
         if (fieldError) {
@@ -162,6 +199,7 @@ export const usePersonaRegister = ({
     setTouched((prev) => ({ ...prev, [name]: true }))
     const fieldError = validatePersonaField(name, (formData as any)[name], {
       file: formData.FOTO_PERSONA instanceof File ? formData.FOTO_PERSONA : null,
+      esPasaporte,
     })
     setErrors((prev) => {
       const updated = { ...prev }
@@ -175,6 +213,9 @@ export const usePersonaRegister = ({
   }
 
   const handleClose = () => {
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
     setPreviewFoto(null)
     setFormData(initialPersona)
     setErrors({})
@@ -189,6 +230,9 @@ export const usePersonaRegister = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
 
     if (!canGuardar) {
       showErrorAlert('Acceso Denegado', ['No tienes permisos para registrar usuarios.'])
@@ -198,6 +242,7 @@ export const usePersonaRegister = ({
     const { isValid, errors: validationErrors } = validateAllPersonaRegister(
       formData,
       formData.FOTO_PERSONA instanceof File ? formData.FOTO_PERSONA : null,
+      esPasaporte,
     )
 
     if (!isValid) {
@@ -273,8 +318,6 @@ export const usePersonaRegister = ({
         handleClose()
         if (onSuccess) {
           onSuccess()
-        } else if (personaState) {
-          personaState.fetchPersonas()
         }
       }
     } catch (error: any) {

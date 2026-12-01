@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next'
 import Swal from 'sweetalert2'
 import {
   CAvatar,
@@ -15,21 +14,19 @@ import {
 import CIcon from '@coreui/icons-react'
 import { useNavigate } from 'react-router-dom'
 import useAuth from '@/hooks/auth/useAuth'
-import userAvatar from '@/assets/images/user (2).png'
+import userAvatar from '@/assets/images/user.png'
 import { usePermissions } from '@/hooks/auth/usePermissions'
+import { PATHS } from '@/routes'
 
 const AppHeaderDropdown = () => {
-  const { t } = useTranslation()
   const navigate = useNavigate()
   const { logout, user } = useAuth()
   const { canAccessPath } = usePermissions()
 
-  const canAccessProfile = canAccessPath('/perfil')
+  const canAccessProfile = canAccessPath(PATHS.PERFIL_PATH)
 
   const userName =
     user?.NICK_USUARIO 
-    user?.NOMBRES_USUARIO
-    t('Perfil')
 
   const handleLogout = async () => {
     const result = await Swal.fire({
@@ -57,14 +54,14 @@ const AppHeaderDropdown = () => {
           Cuenta
         </CDropdownHeader>
         {canAccessProfile && (
-          <CDropdownItem onClick={() => navigate('/perfil')} style={{ cursor: 'pointer' }}>
+          <CDropdownItem onClick={() => navigate(PATHS.PERFIL_PATH)} style={{ cursor: 'pointer' }}>
             <CIcon icon={cilUser} className="me-2" />
             <span className="text-truncate">{userName}</span>
           </CDropdownItem>
         )}
         <CDropdownItem onClick={handleLogout} style={{ cursor: 'pointer' }}>
           <CIcon icon={cilAccountLogout} className="me-2" />
-          {t('Cerrar Sesión')}
+          {('Cerrar Sesión')}
         </CDropdownItem>
       </CDropdownMenu>
     </CDropdown>

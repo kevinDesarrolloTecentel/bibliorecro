@@ -10,7 +10,7 @@ import {
   eliminarRolDeLista,
 } from '@/slices/adminSlice'
 import { AdminRol } from '@/models/adm/rol.model'
-import { actualizarRol, crearRol, eliminarRol, listarRoles } from '@/Service/adm/Rol'
+import { actualizarRol, crearRol, eliminarRol, listarRoles } from '@/Service/adm/Permisos'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import { parseApiErrors } from '@/utils/errors'
 
@@ -42,7 +42,7 @@ const initialEditFormData: AdminRol = {
 
 export const useRoles = () => {
   const dispatch = useDispatch()
-  const { canDoAction } = usePermissions()
+  const { canDoAction, verificarAccionEnServidor } = usePermissions()
 
   // Permisos de roles
   const canCrearRol = canDoAction('btn_crear_rol')
@@ -206,6 +206,18 @@ export const useRoles = () => {
       return false
     }
 
+    const tienePermiso = await verificarAccionEnServidor('btn_guardar_rol')
+    if (!tienePermiso) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Acceso Denegado',
+        text: 'No tienes permisos para registrar un nuevo rol.',
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Entendido',
+      })
+      return false
+    }
+
     setGuardando(true)
     try {
       const payload: Partial<AdminRol> = {
@@ -304,6 +316,18 @@ export const useRoles = () => {
       return false
     }
 
+    const tienePermiso = await verificarAccionEnServidor('btn_actualizar_rol')
+    if (!tienePermiso) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Acceso Denegado',
+        text: 'No tienes permisos para actualizar roles.',
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Entendido',
+      })
+      return false
+    }
+
     setGuardando(true)
     try {
       const payload: Partial<AdminRol> = {
@@ -381,6 +405,18 @@ export const useRoles = () => {
     })
 
     if (!result.isConfirmed) return false
+
+    const tienePermiso = await verificarAccionEnServidor('btn_eliminar_rol')
+    if (!tienePermiso) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Acceso Denegado',
+        text: 'No tienes permisos para eliminar roles.',
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Entendido',
+      })
+      return false
+    }
 
     setGuardando(true)
     try {

@@ -4,7 +4,6 @@ import 'core-js'
 
 import App from './App'
 import store from './store'
-import './i18n'
 
 if (typeof window !== 'undefined') {
   ;(window as any).store = store

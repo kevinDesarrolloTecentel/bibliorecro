@@ -17,10 +17,11 @@ import { AdminPermisoAccion } from '@/models/adm/permisoAccion.model'
 import { CatalogoModulo } from '@/models/adm/catalogo.model'
 import { usePermissions, marcarCambioPermisos } from '@/hooks/auth/usePermissions'
 import { parseApiErrors, showErrorAlert } from '@/utils/errors'
+import { MENU_PATHS } from '@/_nav'
 
 export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () => Promise<void>) => {
   const dispatch = useDispatch()
-  const { canDoAction } = usePermissions()
+  const { canDoAction, verificarAccionEnServidor } = usePermissions()
 
   const canVerAcciones = canDoAction('btn_ver_acciones')
   const canCheckboxPermisos = canDoAction('btn_checkbox_permisos')
@@ -318,6 +319,27 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
         return
       }
 
+      const rolObj = rolesList.find((r: AdminRol) => Number(r.ID_ROL) === Number(rolId))
+      const nivelRol = Number(rolObj?.NIVEL_ROL ?? 0)
+      const pantallaObj = catalogo
+        .flatMap((m) => m.PANTALLAS || [])
+        .find((p) => Number(p.ID_PERMISO) === idPermisoNum)
+      const esRutaAdmin = String(pantallaObj?.PATH_PERMISO || '')
+        .trim()
+        .toLowerCase()
+        .startsWith(MENU_PATHS.ADMINISTRACION_MENU_PATH)
+
+      if (!isCurrentlyChecked && esRutaAdmin && nivelRol !== 1 && nivelRol !== 2) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Permiso restringido',
+          text: `Las rutas de Administración solo pueden habilitarse para roles de Nivel 1 y Nivel 2 (${nombreRol} es Nivel ${nivelRol}).`,
+          confirmButtonColor: '#044c8c',
+          confirmButtonText: 'Entendido',
+        })
+        return
+      }
+
       const result = await Swal.fire({
         title: isCurrentlyChecked ? '¿Revocar permiso?' : '¿Otorgar permiso?',
         text: isCurrentlyChecked
@@ -368,6 +390,18 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
         accionesValidas = allAcciones
           .filter((a) => nuevasPantallas.includes(Number(a.ID_PERMISO)))
           .map((a) => Number(a.ID_ACCION))
+      }
+
+      const tienePermiso = await verificarAccionEnServidor('btn_checkbox_permisos')
+      if (!tienePermiso) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Acceso Denegado',
+          text: 'No tienes permisos para modificar permisos de pantallas.',
+          confirmButtonColor: '#dc3545',
+          confirmButtonText: 'Entendido',
+        })
+        return
       }
 
       try {
@@ -511,6 +545,18 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
         const accObj = allAcciones.find((a) => Number(a.ID_ACCION) === accId)
         return accObj && nuevasPantallas.includes(Number(accObj.ID_PERMISO))
       })
+
+      const tienePermiso = await verificarAccionEnServidor('btn_modificar_acciones')
+      if (!tienePermiso) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Acceso Denegado',
+          text: 'No tienes permisos para modificar acciones.',
+          confirmButtonColor: '#dc3545',
+          confirmButtonText: 'Entendido',
+        })
+        return
+      }
 
       try {
         await guardarPermisosRol(rolId, {

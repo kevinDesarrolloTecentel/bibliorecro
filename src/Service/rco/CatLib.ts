@@ -1,32 +1,39 @@
-import apiClient, { BACKEND_API_BASE } from "@/Service/ApiClient";
+import apiClient from "@/Service/ApiClient";
 
-const API_BASE_URL_LIBROCAT = `${BACKEND_API_BASE}/v1/categoriaLib`
+const API_BASE_URL_LIBROCAT = `/v1/categoriaLib`
 
-// Metodo GET
-export const CatLibros = async (params?: { page?: number; search?: string; per_page?: number }) => {
-  const { data } = await apiClient.get(`${API_BASE_URL_LIBROCAT}/categorias`, { params })
-  return data
-}
 
-export const VerCatLib = async (id: any) => {
-  const { data } = await apiClient.get(`${API_BASE_URL_LIBROCAT}/categoria/${id}`)
-  return data
-}
+// ==========================================================================
+// ==========================================================================
+// PATH CATEGORIAS /libro/categorias
+// ==========================================================================
+// ==========================================================================
 
-// Metodo POST
+//accion btn_guardar_categoria
 export const NuevaCatLib = async (payload?: any) => {
   const { data } = await apiClient.post(`${API_BASE_URL_LIBROCAT}/categoria`, payload)
   return data
 }
 
-// Metodo PUT
+//accion btn_actualizar_categoria
 export const ActualizarCatLib = async (id: any, payload?: any) => {
   const { data } = await apiClient.put(`${API_BASE_URL_LIBROCAT}/categoria/${id}`, payload)
   return data
 }
 
-// Metodo DELETE
+//accion btn_eliminar_categoria
 export const EliminarCatLib = async (id: any) => {
   const { data } = await apiClient.delete(`${API_BASE_URL_LIBROCAT}/categoria/${id}`)
+  return data
+}
+
+// ==========================================================================
+// ==========================================================================
+// PATH CATEGORIAS, INVENTARIO Y REPORTES /libro/categorias, /biblioteca/inventario y /reportes/inventario
+// ==========================================================================
+// ==========================================================================
+
+export const CatLibros = async (params?: { page?: number; nombre?: string; per_page?: number }) => {
+  const { data } = await apiClient.get(`${API_BASE_URL_LIBROCAT}/categorias`, { params })
   return data
 }

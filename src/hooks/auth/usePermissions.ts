@@ -16,6 +16,26 @@ export const normalizePath = (p?: string): string => {
   return clean.replace(/\/+$/, '') || '/'
 }
 
+const extractAccionesSet = (modulos?: MisPermisosModulo[]): Set<string> => {
+  const acciones = new Set<string>()
+  if (!modulos || !Array.isArray(modulos)) return acciones
+
+  modulos.forEach((m: MisPermisosModulo) => {
+    m.PANTALLAS?.forEach((p: MisPermisosPantalla) => {
+      if (Array.isArray(p.ACCIONES)) {
+        p.ACCIONES.forEach((acc: any) => {
+          const codigo = typeof acc === 'string' ? acc : acc?.CODIGO_ACCION
+          if (codigo && typeof codigo === 'string') {
+            acciones.add(codigo.trim())
+          }
+        })
+      }
+    })
+  })
+
+  return acciones
+}
+
 // Promesa en vuelo compartida a nivel de módulo para evitar peticiones duplicadas simultáneas
 let inFlightPermisosPromise: Promise<MisPermisosData | null> | null = null
 
@@ -38,7 +58,6 @@ export const usePermissions = () => {
   // Rutas y códigos de acciones autorizados para este usuario
   const { rutasPermitidas, accionesPermitidas } = useMemo(() => {
     const rutas = new Set<string>()
-    const acciones = new Set<string>()
 
     if (modulos && Array.isArray(modulos)) {
       modulos.forEach((m: MisPermisosModulo) => {
@@ -46,19 +65,11 @@ export const usePermissions = () => {
           if (p.PATH_PERMISO) {
             rutas.add(normalizePath(p.PATH_PERMISO))
           }
-          if (Array.isArray(p.ACCIONES)) {
-            p.ACCIONES.forEach((acc: any) => {
-              const codigo = typeof acc === 'string' ? acc : acc?.CODIGO_ACCION
-              if (codigo && typeof codigo === 'string') {
-                acciones.add(codigo.trim())
-              }
-            })
-          }
         })
       })
     }
 
-    return { rutasPermitidas: rutas, accionesPermitidas: acciones }
+    return { rutasPermitidas: rutas, accionesPermitidas: extractAccionesSet(modulos) }
   }, [modulos])
 
   // Recargar los permisos del usuario activo desde el backend hacia Redux (con deduplicación)
@@ -165,9 +176,12 @@ export const usePermissions = () => {
 
   const verificarAccionEnServidor = useCallback(
     async (codigoAccion: string): Promise<boolean> => {
-      return canDoAction(codigoAccion)
+      if (!codigoAccion) return false
+      const fresh = await recargarPermisos(true)
+      if (!fresh) return false
+      return extractAccionesSet(fresh.MODULOS).has(codigoAccion.trim())
     },
-    [canDoAction],
+    [recargarPermisos],
   )
 
   return {

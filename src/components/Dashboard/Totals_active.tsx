@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useMemo } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import 'chart.js/auto'
-import { getStyle } from '@coreui/utils'
 import { CChart } from '@coreui/react-chartjs'
 import { DashboardPrestamosTotals } from '@/slices/dashboardSlice'
 
@@ -23,17 +22,34 @@ export const ChartLineExample: React.FC<ChartLineExampleProps> = ({
   selectedYear = new Date().getFullYear().toString(),
 }) => {
   const chartRef = useRef<any>(null)
+  const [isDark, setIsDark] = useState<boolean>(() =>
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-coreui-theme') === 'dark',
+  )
 
   useEffect(() => {
-    const handleColorSchemeChange = () => {
-      chartRef.current?.update()
+    const syncTheme = () => {
+      setIsDark(document.documentElement.getAttribute('data-coreui-theme') === 'dark')
     }
 
-    document.documentElement.addEventListener('ColorSchemeChange', handleColorSchemeChange)
+    syncTheme()
+    document.documentElement.addEventListener('ColorSchemeChange', syncTheme)
+    const observer = new MutationObserver((mutations) => {
+      if (mutations.some((m) => m.attributeName === 'data-coreui-theme')) syncTheme()
+    })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-coreui-theme'],
+    })
+
     return () => {
-      document.documentElement.removeEventListener('ColorSchemeChange', handleColorSchemeChange)
+      document.documentElement.removeEventListener('ColorSchemeChange', syncTheme)
+      observer.disconnect()
     }
   }, [])
+
+  const currentBodyColor = isDark ? '#e2e8f0' : '#334155'
+  const currentGridColor = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.06)'
 
   const totalActivosVal = Number(propData?.totalPrestamos ?? 0)
   const totalEntregadosVal = Number(propData?.totalEntregados ?? 0)
@@ -49,9 +65,6 @@ export const ChartLineExample: React.FC<ChartLineExampleProps> = ({
     }
     return [selectedYear ? `Total Anual ${selectedYear}` : 'Total Anual']
   }, [isSingleMonth, monthIndex, selectedYear])
-
-  const currentBodyColor = typeof window !== 'undefined' ? (getStyle('--cui-body-color') || '#4f5d73') : '#4f5d73'
-  const currentGridColor = typeof window !== 'undefined' ? (getStyle('--cui-border-color-translucent') || 'rgba(0,0,0,0.06)') : 'rgba(0,0,0,0.06)'
 
   const chartData: any = useMemo(() => ({
     labels: displayLabels,
@@ -167,6 +180,7 @@ export const ChartLineExample: React.FC<ChartLineExampleProps> = ({
         )}
 
         <CChart
+          key={isDark ? 'dark' : 'light'}
           type="bar"
           data={chartData}
           options={options}

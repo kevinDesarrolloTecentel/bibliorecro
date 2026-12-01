@@ -11,6 +11,7 @@ import {
   addAutor,
   updateAutor,
   removeAutor,
+  resetAutores,
 } from '@/slices/detallesLibroSlice'
 
 export type AutorItem = Autor
@@ -143,12 +144,17 @@ export const useAutor = ({
     [dispatch],
   )
 
-  // Carga inicial (solo 1 vez si autoFetch está activo)
+  // Carga inicial (solo 1 vez si autoFetch está activo) y limpieza al salir del módulo
   useEffect(() => {
     if (autoFetch) {
       fetchAutores(1, '')
     }
-  }, [autoFetch, fetchAutores])
+    return () => {
+      if (autoFetch) {
+        dispatch(resetAutores())
+      }
+    }
+  }, [autoFetch, fetchAutores, dispatch])
 
   // Búsqueda con debounce (omite el primer render para no duplicar la petición)
   useEffect(() => {

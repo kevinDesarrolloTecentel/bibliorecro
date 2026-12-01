@@ -40,6 +40,7 @@ const ModalVerRoles: React.FC<ModalVerRolesProps> = ({
             onClose={() => setVisible(false)}
             size="lg"
             alignment="center"
+            backdrop="static"
         >
             <CModalHeader className="border-bottom py-3 px-4 bg-body-tertiary">
                 <CModalTitle className="d-flex align-items-center gap-2 fs-5 fw-bold text-body">
@@ -66,6 +67,7 @@ const ModalVerRoles: React.FC<ModalVerRolesProps> = ({
                         <CSpinner color="primary" />
                         <div className="text-body-secondary small mt-2">Cargando roles...</div>
                     </div>
+                    
                 ) : roles.length > 0 ? (
                     <div className="table-responsive">
                         <CTable hover striped bordered align="middle" className="mb-0 text-center">

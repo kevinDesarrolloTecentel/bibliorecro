@@ -3,7 +3,8 @@ import { useDispatch, useSelector } from 'react-redux'
 import Swal from 'sweetalert2'
 import { RootState, AppDispatch } from '@/store'
 import { listarLibros } from '@/Service/rco/Libros'
-import { STORAGE_BASE_URL, descargarArchivo } from '@/utils/imageUtils'
+import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
+import{descargarArchivo} from '@/utils/downloadUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
@@ -11,7 +12,7 @@ import {
   LibroInventarioItem,
 } from '@/slices/reporteSlice'
 
-export { STORAGE_BASE_URL, descargarArchivo }
+export { VITE_SERVER_URL_REPORT, descargarArchivo }
 export type { LibroInventarioItem }
 
 export const useReporteLibrosSistema = () => {
@@ -191,7 +192,7 @@ export const useReporteLibrosSistema = () => {
 
     const downloadLink = excelLink || reporteState.archivoDescarga
     if (downloadLink) {
-      await descargarArchivo(`${STORAGE_BASE_URL}/libros/${downloadLink}`)
+      await descargarArchivo(`${VITE_SERVER_URL_REPORT}/libros/${downloadLink}`)
     }
   }, [canDescargarLibrosSistema, excelLink, reporteState.archivoDescarga, verificarAccionEnServidor])
 

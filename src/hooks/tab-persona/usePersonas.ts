@@ -240,13 +240,6 @@ export const isUserSancionado = (u: any): boolean => {
   )
 }
 
-export const debeExcluirDeRegistrados = (item: any): boolean => {
-  if (!item) return false
-  const estPersona = Number(item.ESTADO_PERSONA)
-  const estInsc = Number(item.ESTADOINSCRIPCION_PERSONA)
-  return estPersona === 0 && estInsc === 1
-}
-
 export const extraerInscripcion = (item: any): any | null => {
   if (!item) return null
   if (Array.isArray(item.inscripciones) && item.inscripciones.length > 0) {
@@ -339,6 +332,9 @@ const usePersonas = (autoFetch: boolean = true) => {
       showErrorAlert('Acceso Denegado', ['No tienes permisos para editar usuarios.'])
       return
     }
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
     const entidadPura = personas.find((p) => p.ID_PERSONA === item.ID_PERSONA) || item
     dispatch(setPersonaSeleccionada(entidadPura))
     setModalEdit(true)
@@ -349,6 +345,9 @@ const usePersonas = (autoFetch: boolean = true) => {
       showErrorAlert('Acceso Denegado', ['No tienes permisos para registrar usuarios.'])
       return
     }
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
+    }
     setModalRegister(true)
   }
 
@@ -356,6 +355,9 @@ const usePersonas = (autoFetch: boolean = true) => {
     if (!canRenovarUsuario) {
       showErrorAlert('Acceso Denegado', ['No tienes permisos para renovar inscripciones.'])
       return
+    }
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur()
     }
     const entidadPura = personas.find((p) => p.ID_PERSONA === item.ID_PERSONA) || item
     dispatch(setPersonaSeleccionada(entidadPura))
@@ -373,8 +375,20 @@ const usePersonas = (autoFetch: boolean = true) => {
     ) => {
       const isSearchParamGiven = typeof search === 'string'
 
-      if (customFilters !== undefined) {
-        setFiltros((prev) => ({ ...prev, ...customFilters }))
+      if (clearSearch) {
+        const cleared: FiltrosRegistrados = {
+          nombre: '',
+          estado: null,
+          sancion: null,
+          estado_veto: null,
+          per_page: 10,
+        }
+        filtrosRef.current = cleared
+        setFiltros(cleared)
+      } else if (customFilters !== undefined) {
+        const merged = { ...filtrosRef.current, ...customFilters }
+        filtrosRef.current = merged
+        setFiltros(merged)
       }
 
       if (searchDebounceRef.current) {
@@ -413,15 +427,37 @@ const usePersonas = (autoFetch: boolean = true) => {
         const payload: any = {
           page: targetPage,
           nombre: clearSearch ? '' : (isSearchParamGiven ? search.trim() : filtrosRef.current.nombre || ''),
-          estado: customFilters?.estado !== undefined ? customFilters.estado : filtrosRef.current.estado,
-          sancion: customFilters?.sancion !== undefined ? customFilters.sancion : filtrosRef.current.sancion,
-          estado_veto:
-            customFilters?.estado_veto !== undefined ? customFilters.estado_veto : filtrosRef.current.estado_veto,
+          estado: clearSearch
+            ? null
+            : (customFilters?.estado !== undefined ? customFilters.estado : filtrosRef.current.estado),
+          sancion: clearSearch
+            ? null
+            : (customFilters?.sancion !== undefined ? customFilters.sancion : filtrosRef.current.sancion),
+          estado_veto: clearSearch
+            ? null
+            : (customFilters?.estado_veto !== undefined
+                ? customFilters.estado_veto
+                : filtrosRef.current.estado_veto),
           per_page: targetPerPage,
         }
 
+        const queryParams: Record<string, any> = {
+          page: targetPage,
+          per_page: targetPerPage,
+        }
+        if (payload.nombre) queryParams.nombre = payload.nombre
+        if (payload.estado !== null && payload.estado !== undefined) {
+          queryParams.estado = payload.estado
+        }
+        if (payload.sancion !== null && payload.sancion !== undefined) {
+          queryParams.sancion = payload.sancion
+        }
+        if (payload.estado_veto !== null && payload.estado_veto !== undefined) {
+          queryParams.estado_veto = payload.estado_veto
+        }
+
         try {
-          const res = await PersonasRegistradas(payload, { page: targetPage, per_page: targetPerPage })
+          const res = await PersonasRegistradas(payload, queryParams)
           dispatch(setRegistrados(res))
         } catch (error: any) {
           console.error('[usePersonas] Error al obtener personas registradas:', error)
@@ -678,9 +714,7 @@ const usePersonas = (autoFetch: boolean = true) => {
 
   const items = useMemo(() => {
     const rawList = personas || []
-    return rawList
-      .filter((item: any) => !debeExcluirDeRegistrados(item))
-      .map((item: any) => mapearPersona(item))
+    return rawList.map((item: any) => mapearPersona(item))
   }, [personas])
 
   return {

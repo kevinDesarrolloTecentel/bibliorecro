@@ -129,7 +129,7 @@ const Category = () => {
 
             <CCardBody className="p-3">
               <label className="form-label small fw-semibold text-muted">
-                Buscar categoría por nombre o código:
+                Buscar categoría por Nombre:
               </label>
               <CInputGroup className="mb-3">
                 <CInputGroupText className="bg-body">
@@ -137,7 +137,7 @@ const Category = () => {
                 </CInputGroupText>
                 <CFormInput
                   type="text"
-                  placeholder="Ej: Ficción, CAT-001, 1..."
+                  placeholder="Ej: Generales, Ficción ..."
                   value={busquedaCategoria}
                   onChange={(e) => setBusquedaCategoria(e.target.value)}
                 />

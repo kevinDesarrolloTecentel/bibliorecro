@@ -3,6 +3,7 @@ import Swal from 'sweetalert2'
 import { LibroFormData, initialLibroFormData } from '@/models/rco/libros.model'
 
 import { useCatalogosLibros } from './useCatalogosLibros'
+import { useBookPaginatedCatalogos, useLocalPaginatedOptions } from './usePaginatedCatalogo'
 import { NuevoLibro } from '@/Service/rco/Libros'
 import { parseDatePickerValue } from '@/utils/dateUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
@@ -30,6 +31,12 @@ export const useLibroRegister = ({
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
 
   const catalogos = useCatalogosLibros(true)
+  const paginatedCatalogos = useBookPaginatedCatalogos(true)
+  const autoresPaginados = useLocalPaginatedOptions(
+    catalogos.autores,
+    10,
+    catalogos.loading && catalogos.autores.length === 0,
+  )
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
@@ -273,6 +280,8 @@ export const useLibroRegister = ({
     loading,
     errors,
     catalogos,
+    paginatedCatalogos,
+    autoresPaginados,
     handleChange,
     handleSelectChange,
     handleClose,

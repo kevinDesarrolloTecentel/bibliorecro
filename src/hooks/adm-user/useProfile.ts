@@ -4,7 +4,7 @@ import Swal from 'sweetalert2'
 import { RootState } from '@/store'
 import { updateUserProfile, AuthUser, PerfilResponse } from '@/slices/authSlice'
 import { AdminUsuario } from '@/models/adm/user.model'
-import { actualizar, perfil } from '@/Service/adm/AdminUser'
+import { actualizarPerfil, perfil } from '@/Service/adm/AdminUser'
 import { isBcryptHash, parseApiErrors } from '@/utils/errors'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 
@@ -22,13 +22,20 @@ export const validateProfileData = (
   }
 
   const pass = (data.PASSWORD_USUARIO || '').trim()
-  if (pass !== '') {
-    if (pass !== '••••••••' && !isBcryptHash(pass)) {
-      if (pass.length < 6) {
-        errors.push('La contraseña debe tener al menos 6 caracteres.')
-      } else if (pass.length > 25) {
-        errors.push('La contraseña no puede superar los 25 caracteres.')
-      }
+  const currentPass = (data.PASSWORD_ACTUAL || '').trim()
+  const confirmPass = (data.PASSWORD_USUARIO_confirmation || '').trim()
+
+  if (pass !== '' && pass !== '••••••••' && !isBcryptHash(pass)) {
+    if (!currentPass) {
+      errors.push('Debes ingresar tu contraseña actual.')
+    }
+    if (pass.length < 14) {
+      errors.push('La nueva contraseña debe tener al menos 14 caracteres.')
+    } else if (pass.length > 25) {
+      errors.push('La nueva contraseña no puede superar los 25 caracteres.')
+    }
+    if (pass !== confirmPass) {
+      errors.push('Las contraseñas nuevas no coinciden.')
     }
   }
 
@@ -41,7 +48,7 @@ export const validateProfileData = (
 export const useProfile = () => {
   const dispatch = useDispatch()
   const user = useSelector((state: RootState) => state.auth.user)
-  const { canDoAction } = usePermissions()
+  const { canDoAction, verificarAccionEnServidor } = usePermissions()
 
   // Permisos de acciones del perfil
   const canMostrarBotonEditar = canDoAction('btn_mostrar_boton_editar')
@@ -49,16 +56,21 @@ export const useProfile = () => {
   const canGuardarPerfil = canDoAction('btn_guardar_perfil')
   const canVermisPermisos = canDoAction('btn_ver_permisos')
   const canVermisRoles = canDoAction('btn_ver_roles')
+  const canVerContrasenaPerfil = canDoAction('btn_ver_contraseña_perfil')
 
   // Estados locales
   const [loading, setLoading] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const [modalVisible, setModalVisible] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [formData, setFormData] = useState<AdminUsuario>({
     NICK_USUARIO: '',
     NOMBRES_USUARIO: '',
+    PASSWORD_ACTUAL: '',
     PASSWORD_USUARIO: '',
+    PASSWORD_USUARIO_confirmation: '',
   })
 
   // Obtener información del perfil desde el backend y sincronizar el authSlice
@@ -99,9 +111,13 @@ export const useProfile = () => {
     setFormData({
       NICK_USUARIO: user?.NICK_USUARIO || '',
       NOMBRES_USUARIO: user?.NOMBRES_USUARIO || '',
+      PASSWORD_ACTUAL: '',
       PASSWORD_USUARIO: '',
+      PASSWORD_USUARIO_confirmation: '',
     })
     setShowPassword(false)
+    setShowCurrentPassword(false)
+    setShowConfirmPassword(false)
     setModalVisible(true)
   }
 
@@ -142,6 +158,18 @@ export const useProfile = () => {
       return
     }
 
+    const tienePermiso = await verificarAccionEnServidor('btn_guardar_perfil')
+    if (!tienePermiso) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Acceso Denegado',
+        text: 'No tienes permisos para guardar cambios en tu perfil.',
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Entendido',
+      })
+      return
+    }
+
     setGuardando(true)
     try {
       const payload: Partial<AdminUsuario> = {
@@ -154,10 +182,12 @@ export const useProfile = () => {
         pass !== '••••••••' &&
         !isBcryptHash(pass)
       ) {
+        payload.PASSWORD_ACTUAL = (formData.PASSWORD_ACTUAL || '').trim()
         payload.PASSWORD_USUARIO = pass
+        payload.PASSWORD_USUARIO_confirmation = (formData.PASSWORD_USUARIO_confirmation || '').trim()
       }
 
-      await actualizar(userId, payload)
+      await actualizarPerfil(payload)
 
       // Actualizar el estado global en authSlice
       dispatch(updateUserProfile({ NOMBRES_USUARIO: payload.NOMBRES_USUARIO }))
@@ -201,6 +231,10 @@ export const useProfile = () => {
     setModalVisible,
     showPassword,
     setShowPassword,
+    showCurrentPassword,
+    setShowCurrentPassword,
+    showConfirmPassword,
+    setShowConfirmPassword,
     formData,
     setFormData,
     items,
@@ -212,6 +246,7 @@ export const useProfile = () => {
     canGuardarPerfil,
     canVermisPermisos,
     canVermisRoles,
+    canVerContrasenaPerfil
   }
 }
 

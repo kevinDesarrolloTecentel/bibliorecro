@@ -98,7 +98,7 @@ export const useDetalleAcciones = () => {
         Swal.fire({
           icon: 'error',
           title: 'Acceso Denegado',
-          text: `No tienes permisos para ver la descripción de las acciones de este módulo.`,
+          text: `No tienes permisos para ver la descripción de las acciones de este permiso.`,
           confirmButtonColor: '#dc3545',
           confirmButtonText: 'Entendido',
         })

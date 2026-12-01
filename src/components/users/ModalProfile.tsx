@@ -28,6 +28,7 @@ const ModalProfile = ({ profileState }: ModalProfileProps) => {
     <CModal
       visible={profileState.modalVisible}
       onClose={() => profileState.setModalVisible(false)}
+      backdrop="static"
     >
       <CModalHeader>
         <CModalTitle className="mb-1 text-body d-flex align-items-center gap-2">
@@ -47,34 +48,6 @@ const ModalProfile = ({ profileState }: ModalProfileProps) => {
           </CCol>
           <CCol md={6}>
             <div className="d-flex justify-content-between align-items-center mb-1">
-              <label className="form-label mb-0">Contraseña</label>
-            </div>
-            <CInputGroup>
-              <CFormInput
-                type={profileState.showPassword ? 'text' : 'password'}
-                placeholder="••••••••"
-                maxLength={25}
-                value={profileState.formData.PASSWORD_USUARIO || ''}
-                onChange={(e) =>
-                  profileState.setFormData({
-                    ...profileState.formData,
-                    PASSWORD_USUARIO: e.target.value,
-                  })
-                }
-              />
-              <CButton
-                type="button"
-                color="secondary"
-                variant="outline"
-                onClick={() => profileState.setShowPassword(!profileState.showPassword)}
-                title={profileState.showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-              >
-                <CIcon icon={profileState.showPassword ? cilLockUnlocked : cilLockLocked} />
-              </CButton>
-            </CInputGroup>
-          </CCol>
-          <CCol xs={12}>
-            <div className="d-flex justify-content-between align-items-center mb-1">
               <label className="form-label mb-0">Nombre Completo</label>
             </div>
             <CFormInput
@@ -88,6 +61,131 @@ const ModalProfile = ({ profileState }: ModalProfileProps) => {
                 })
               }
             />
+          </CCol>
+
+          <CCol xs={12}>
+            <div className="border-top pt-2 mt-1">
+              <small className="text-body-secondary fw-semibold">
+                Cambiar contraseña (opcional)
+              </small>
+            </div>
+          </CCol>
+
+          <CCol xs={12}>
+            <div className="d-flex justify-content-between align-items-center mb-1">
+              <label className="form-label mb-0">Contraseña Actual</label>
+            </div>
+            <CInputGroup>
+              <CFormInput
+                type={
+                  profileState.canVerContrasenaPerfil && profileState.showCurrentPassword
+                    ? 'text'
+                    : 'password'
+                }
+                placeholder="Ingrese su contraseña actual"
+                maxLength={25}
+                value={profileState.formData.PASSWORD_ACTUAL || ''}
+                onChange={(e) =>
+                  profileState.setFormData({
+                    ...profileState.formData,
+                    PASSWORD_ACTUAL: e.target.value,
+                  })
+                }
+              />
+              {profileState.canVerContrasenaPerfil && (
+                <CButton
+                  type="button"
+                  color="secondary"
+                  variant="outline"
+                  onClick={() =>
+                    profileState.setShowCurrentPassword(!profileState.showCurrentPassword)
+                  }
+                  title={
+                    profileState.showCurrentPassword ? 'Ocultar contraseña' : 'Ver contraseña'
+                  }
+                >
+                  <CIcon
+                    icon={profileState.showCurrentPassword ? cilLockUnlocked : cilLockLocked}
+                  />
+                </CButton>
+              )}
+            </CInputGroup>
+          </CCol>
+
+          <CCol md={6}>
+            <div className="d-flex justify-content-between align-items-center mb-1">
+              <label className="form-label mb-0">Nueva Contraseña</label>
+            </div>
+            <CInputGroup>
+              <CFormInput
+                type={
+                  profileState.canVerContrasenaPerfil && profileState.showPassword
+                    ? 'text'
+                    : 'password'
+                }
+                placeholder="Mín. 14 caracteres"
+                maxLength={25}
+                value={profileState.formData.PASSWORD_USUARIO || ''}
+                onChange={(e) =>
+                  profileState.setFormData({
+                    ...profileState.formData,
+                    PASSWORD_USUARIO: e.target.value,
+                  })
+                }
+              />
+              {profileState.canVerContrasenaPerfil && (
+                <CButton
+                  type="button"
+                  color="secondary"
+                  variant="outline"
+                  onClick={() => profileState.setShowPassword(!profileState.showPassword)}
+                  title={profileState.showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                >
+                  <CIcon icon={profileState.showPassword ? cilLockUnlocked : cilLockLocked} />
+                </CButton>
+              )}
+            </CInputGroup>
+          </CCol>
+
+          <CCol md={6}>
+            <div className="d-flex justify-content-between align-items-center mb-1">
+              <label className="form-label mb-0">Confirmar Nueva Contraseña</label>
+            </div>
+            <CInputGroup>
+              <CFormInput
+                type={
+                  profileState.canVerContrasenaPerfil && profileState.showConfirmPassword
+                    ? 'text'
+                    : 'password'
+                }
+                placeholder="Repita la nueva contraseña"
+                maxLength={25}
+                value={profileState.formData.PASSWORD_USUARIO_confirmation || ''}
+                onChange={(e) =>
+                  profileState.setFormData({
+                    ...profileState.formData,
+                    PASSWORD_USUARIO_confirmation: e.target.value,
+                  })
+                }
+              />
+              {profileState.canVerContrasenaPerfil && (
+                <CButton
+                  type="button"
+                  color="secondary"
+                  variant="outline"
+                  onClick={() =>
+                    profileState.setShowConfirmPassword(!profileState.showConfirmPassword)
+                  }
+                  title={
+                    profileState.showConfirmPassword ? 'Ocultar contraseña' : 'Ver contraseña'
+                  }
+                >
+                  <CIcon
+                    icon={profileState.showConfirmPassword ? cilLockUnlocked : cilLockLocked}
+                  />
+                </CButton>
+              )}
+            </CInputGroup>
           </CCol>
         </CForm>
       </CModalBody>

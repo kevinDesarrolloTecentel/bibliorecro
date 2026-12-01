@@ -3,7 +3,8 @@ import { useDispatch, useSelector } from 'react-redux'
 import Swal from 'sweetalert2'
 import { RootState, AppDispatch } from '@/store'
 import { PersonasRenovacionesReport } from '@/Service/tab/Persona'
-import { STORAGE_BASE_URL, descargarArchivo } from '@/utils/imageUtils'
+import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
+import{descargarArchivo} from '@/utils/downloadUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
@@ -11,7 +12,7 @@ import {
   PersonaReporteItem,
 } from '@/slices/reporteSlice'
 
-export { STORAGE_BASE_URL, descargarArchivo }
+export { VITE_SERVER_URL_REPORT, descargarArchivo }
 export type { PersonaReporteItem }
 
 export const normalizarRenovacion = (item: any): PersonaReporteItem => {
@@ -232,7 +233,7 @@ export const useReporteRenovaciones = () => {
 
     const downloadLink = excelLink || reporteState.archivoDescarga
     if (downloadLink) {
-      await descargarArchivo(`${STORAGE_BASE_URL}/personas/${downloadLink}`)
+      await descargarArchivo(`${VITE_SERVER_URL_REPORT}/personas/${downloadLink}`)
     }
   }, [canDescargarRenovacionesUsuario, excelLink, reporteState.archivoDescarga, verificarAccionEnServidor])
 

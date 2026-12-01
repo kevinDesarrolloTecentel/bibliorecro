@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import Swal from 'sweetalert2'
 import { RootState, AppDispatch } from '@/store'
 import { librosPDF } from '@/Service/rco/Libros'
-import { STORAGE_BASE_URL } from '@/utils/imageUtils'
+import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
@@ -12,7 +12,7 @@ import {
   UseReportTejReturn,
 } from '@/slices/reporteSlice'
 
-export { STORAGE_BASE_URL }
+export { VITE_SERVER_URL_REPORT }
 export type { LibroTejueloItem, UseReportTejReturn }
 
 export const useReportTej = (): UseReportTejReturn => {
@@ -236,8 +236,8 @@ export const useReportTej = (): UseReportTejReturn => {
       const ruta = downloadLink.startsWith('http')
         ? downloadLink
         : downloadLink.startsWith('/tejuelos/')
-          ? `${STORAGE_BASE_URL}/${downloadLink}`
-          : `${STORAGE_BASE_URL}/tejuelos/${downloadLink}`
+          ? `${VITE_SERVER_URL_REPORT}/${downloadLink}`
+          : `${VITE_SERVER_URL_REPORT}/tejuelos/${downloadLink}`
       window.open(ruta, '_blank')
     }
   }, [canDescargarPdfTejuelos, pdfPath, reporteState.archivoDescarga, verificarAccionEnServidor])

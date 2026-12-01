@@ -56,7 +56,7 @@ const ModalRolActu = ({ userState }: { userState: ReturnType<typeof useRoles> })
   }
 
   return (
-    <CModal visible={userState.modalEditar} onClose={userState.handleCerrarEditar}>
+    <CModal visible={userState.modalEditar} onClose={userState.handleCerrarEditar} backdrop="static">
       <CModalHeader>
         <CModalTitle className="mb-1 text-body d-flex align-items-center gap-2">
           <CIcon icon={cilPencil} size="lg" className="text-body" />

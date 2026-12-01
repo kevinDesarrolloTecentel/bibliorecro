@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { getStoredUser } from '@/utils/auth'
+import { getStoredUser, saveUserStorage } from '@/utils/auth'
 import { AdminUsuario } from '@/models/adm/user.model'
 import { AdminRol } from '@/models/adm/rol.model'
 import { ModuloGrupo, ModuloPantalla } from '@/models/adm/catalogo.model'
@@ -12,6 +12,7 @@ export interface AuthUser {
   ESTADO_USUARIO?: number | string | null
   FECHA_REGISTRO?: string | null
   expires_in?: number
+  expires_at?: number
 }
 export type UserData = AuthUser
 
@@ -75,13 +76,14 @@ export const authSlice = createSlice({
       state.permisos = action.payload
     },
 
-    // Actualizar datos del perfil del usuario en memoria
+    // Actualizar datos del perfil del usuario en memoria y localStorage
     updateUserProfile: (state, action: PayloadAction<Partial<AuthUser>>) => {
       if (state.user) {
         state.user = {
           ...state.user,
           ...action.payload,
         }
+        saveUserStorage(state.user)
       }
     },
 

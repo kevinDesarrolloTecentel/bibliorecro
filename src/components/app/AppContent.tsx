@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { CContainer, CSpinner } from '@coreui/react-pro'
-import routes from '@/routes'
+import routes, { PATHS } from '@/routes'
 import ProtectedRoute from '../guards/ProtectedRoute'
 import Page403 from '@/views/pages/Errors/Page403'
 import Page404 from '@/views/pages/Errors/Page404'
@@ -9,10 +9,10 @@ import { usePermissions } from '@/hooks/auth/usePermissions'
 
 const RootRedirect = () => {
   const { canAccessPath, rutasPermitidas } = usePermissions()
-  if (canAccessPath('/dashboard')) {
-    return <Navigate to="/dashboard" replace />
+  if (canAccessPath(PATHS.DASHBOARD_PATH)) {
+    return <Navigate to={PATHS.DASHBOARD_PATH} replace />
   }
-  const next = Array.from(rutasPermitidas)[0] || '/dashboard'
+  const next = Array.from(rutasPermitidas)[0] || PATHS.DASHBOARD_PATH
   return <Navigate to={next} replace />
 }
 

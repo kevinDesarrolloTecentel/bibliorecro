@@ -12,6 +12,9 @@ import {
 } from 'react-router-dom'
 
 import { CSpinner, } from '@coreui/react-pro'
+import { useDispatch } from 'react-redux'
+import { logoutSuccess } from './slices/authSlice'
+import { USER_STORAGE_KEY } from './utils/auth'
 
 import './scss/style.scss'
 import './scss/tailwind.scss'
@@ -27,10 +30,7 @@ const DefaultLayout = React.lazy(
 
 import Page403 from './views/pages/Errors/Page403'
 import Page404 from './views/pages/Errors/Page404'
-
-const Login = React.lazy(
-  () => import('./views/pages/login/Login'),
-)
+import Login from './views/pages/login/Login'
 
 const Page405 = React.lazy(
   () => import('./views/pages/Errors/Page405'),
@@ -63,6 +63,22 @@ const UrlSanitizer = () => {
 }
 
 const App = () => {
+  const dispatch = useDispatch()
+
+  useEffect(() => {
+    const handleStorageChange = (event: StorageEvent) => {
+      if ((event.key === USER_STORAGE_KEY && !event.newValue) || event.key === null) {
+        dispatch(logoutSuccess())
+        if (!window.location.hash.includes('#/login')) {
+          window.location.replace('/#/login')
+        }
+      }
+    }
+
+    window.addEventListener('storage', handleStorageChange)
+    return () => window.removeEventListener('storage', handleStorageChange)
+  }, [dispatch])
+
   return (
     <HashRouter>
       <UrlSanitizer />

@@ -19,7 +19,7 @@ const Newuser = ({ userState, onUserCreated }: NewuserProps) => {
     }
 
     return (
-        <CModal visible={userState.modalVisible} onClose={userState.handleCerrarCrear}>
+        <CModal visible={userState.modalVisible} onClose={userState.handleCerrarCrear} backdrop="static">
             <CModalHeader>
                 <CModalTitle className=" mb-1 text-body d-flex align-items-center gap-2">
                     <CIcon icon={cilUser} size="lg" className="text-body" />

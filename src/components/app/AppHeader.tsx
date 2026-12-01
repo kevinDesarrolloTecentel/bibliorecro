@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useSelector, useDispatch } from 'react-redux'
-import { useTranslation } from 'react-i18next'
 import {
   CContainer,
   CDropdown,
@@ -25,13 +24,12 @@ import {
 import { RootState } from '@/store'
 import AppHeaderDropdown from '../header/AppHeaderDropdown'
 import AppBreadcrumb from './AppBreadcrumb'
+import { PATHS } from '@/routes'
 
 
 const AppHeader = () => {
   const headerRef = useRef<HTMLDivElement>(null)
   const { colorMode, setColorMode } = useColorModes('coreui-pro-react-admin-template-theme-default')
-  const {t} = useTranslation()
-
   const dispatch = useDispatch()
   const sidebarShow = useSelector((state: RootState) => state.ui.sidebarShow)
 
@@ -53,8 +51,8 @@ const AppHeader = () => {
         </CHeaderToggler>
         <CHeaderNav className="d-none d-md-flex">
           <CNavItem>
-            <CNavLink to="/dashboard" as={NavLink}>
-              {t('dashboard')}
+            <CNavLink to={PATHS.DASHBOARD_PATH} as={NavLink}>
+              {('Dashboard')}
             </CNavLink>
           </CNavItem>
         </CHeaderNav>
@@ -79,7 +77,7 @@ const AppHeader = () => {
                 type="button"
                 onClick={() => setColorMode('light')}
               >
-                <CIcon className="me-2" icon={cilSun} size="lg" /> {t('light')}
+                <CIcon className="me-2" icon={cilSun} size="lg" /> {('Claro')}
               </CDropdownItem>
               <CDropdownItem
                 active={colorMode === 'dark'}
@@ -88,7 +86,7 @@ const AppHeader = () => {
                 type="button"
                 onClick={() => setColorMode('dark')}
               >
-                <CIcon className="me-2" icon={cilMoon} size="lg" /> {t('dark')}
+                <CIcon className="me-2" icon={cilMoon} size="lg" /> {('Oscuro')}
               </CDropdownItem>
               <CDropdownItem
                 active={colorMode === 'auto'}

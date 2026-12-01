@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 
 interface ExcelReportOptions {
@@ -18,6 +17,7 @@ export const generarExcelEstilizado = async ({
     headers,
     rows,
 }: ExcelReportOptions) => {
+    const ExcelJS = (await import('exceljs')).default
     const workbook = new ExcelJS.Workbook()
     const worksheet = workbook.addWorksheet('Reporte', {
         views: [{ showGridLines: true }]

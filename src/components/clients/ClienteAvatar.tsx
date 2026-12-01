@@ -28,7 +28,7 @@ export const ClienteAvatar = ({
     <img
       src={imgSrc}
       alt={fullName || 'Avatar de usuario'}
-      className={`rounded-circle mb-2 shadow-sm border border-2 border-info bg-white ${className}`.trim()}
+      className={`rounded-circle mb-2 shadow-sm border-solid border-2 border-info bg-white ${className}`.trim()}
       style={{ width: `${size}px`, height: `${size}px`, objectFit: 'cover' }}
       onError={() => {
         if (imgSrc !== DEFAULT_RECREO_IMAGE) {

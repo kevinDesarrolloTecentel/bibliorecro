@@ -27,7 +27,7 @@ const ModalCreate = ({ userState }: { userState: ReturnType<typeof useRoles> }) 
   const nombreLength = String(userState.formData.NOMBRE_ROL || '').length
 
   return (
-    <CModal visible={userState.modalCrear} onClose={userState.handleCerrarCrear}>
+    <CModal visible={userState.modalCrear} onClose={userState.handleCerrarCrear} backdrop="static">
       <CModalHeader>
         <CModalTitle className="mb-1 text-body d-flex align-items-center gap-2">
           <CIcon icon={cilPlus} size="lg" className="text-body" />

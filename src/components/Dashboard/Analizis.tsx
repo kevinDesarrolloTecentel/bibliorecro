@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useMemo } from 'react'
+import React, { useState, useEffect, useRef, useMemo } from 'react'
 import 'chart.js/auto'
 import { CChartBar } from '@coreui/react-chartjs'
-import { getStyle } from '@coreui/utils'
 
 const mesesLabels = [
   'Enero',
@@ -49,19 +48,34 @@ export const ChartBarExample: React.FC<ChartBarExampleProps> = ({
   const dataNuevos = isSingleMonth && monthIndex >= 0 ? [dNuevos[monthIndex] || 0] : dNuevos
   const dataRenovaciones = isSingleMonth && monthIndex >= 0 ? [dRenovaciones[monthIndex] || 0] : dRenovaciones
 
-  // Sincronización en cambios de tema (modo oscuro / claro)
+  const [isDark, setIsDark] = useState<boolean>(() =>
+    typeof document !== 'undefined' &&
+    document.documentElement.getAttribute('data-coreui-theme') === 'dark',
+  )
+
   useEffect(() => {
-    const handleColorSchemeChange = () => {
-      chartRef.current?.update()
+    const syncTheme = () => {
+      setIsDark(document.documentElement.getAttribute('data-coreui-theme') === 'dark')
     }
-    document.documentElement.addEventListener('ColorSchemeChange', handleColorSchemeChange)
+
+    syncTheme()
+    document.documentElement.addEventListener('ColorSchemeChange', syncTheme)
+    const observer = new MutationObserver((mutations) => {
+      if (mutations.some((m) => m.attributeName === 'data-coreui-theme')) syncTheme()
+    })
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-coreui-theme'],
+    })
+
     return () => {
-      document.documentElement.removeEventListener('ColorSchemeChange', handleColorSchemeChange)
+      document.documentElement.removeEventListener('ColorSchemeChange', syncTheme)
+      observer.disconnect()
     }
   }, [])
 
-  const currentBodyColor = typeof window !== 'undefined' ? (getStyle('--cui-body-color') || '#4f5d73') : '#4f5d73'
-  const currentGridColor = typeof window !== 'undefined' ? (getStyle('--cui-border-color-translucent') || 'rgba(0,0,0,0.08)') : 'rgba(0,0,0,0.08)'
+  const currentBodyColor = isDark ? '#e2e8f0' : '#334155'
+  const currentGridColor = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.08)'
 
   const chartData = useMemo(() => ({
     labels,
@@ -165,7 +179,7 @@ export const ChartBarExample: React.FC<ChartBarExampleProps> = ({
         </div>
       )}
       <CChartBar
-        key={`${selectedYear}-${selectedMonth}-${dataNuevos.join(',')}-${dataRenovaciones.join(',')}`}
+        key={`${selectedYear}-${selectedMonth}-${isDark ? 'dark' : 'light'}-${dataNuevos.join(',')}-${dataRenovaciones.join(',')}`}
         ref={chartRef}
         style={{ height: '100%', width: '100%' }}
         data={chartData}

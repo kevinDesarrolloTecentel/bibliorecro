@@ -50,7 +50,7 @@ const ModalEditAvatar = ({ src }: { src?: string }) => {
         <img
             src={imgSrc}
             alt="Foto del usuario"
-            className="rounded-circle border border-2 border-primary shadow-sm object-fit-cover bg-white"
+            className="rounded-circle border-2 border-solid border-primary shadow-sm object-fit-cover bg-white"
             style={{ width: '75px', height: '75px', minWidth: '75px' }}
             onError={() => {
                 if (imgSrc !== DEFAULT_RECREO_IMAGE) {
@@ -144,14 +144,43 @@ const Modal_Edit = (props: ModalEditProps) => {
                                 </CInputGroupText>
                                 <CFormInput
                                     type="text"
-                                    inputMode="numeric"
-                                    maxLength={10}
+                                    inputMode={
+                                        tiposIdentificacion
+                                            .find((t) => String(t.ID_TIPOIDENTIFICACION) === String(formData.ID_TIPOIDENTIFICACION))
+                                            ?.NOMBRE_TIPOIDENTIFICACION?.toLowerCase()
+                                            .includes('pasaporte')
+                                            ? 'text'
+                                            : 'numeric'
+                                    }
+                                    maxLength={
+                                        tiposIdentificacion
+                                            .find((t) => String(t.ID_TIPOIDENTIFICACION) === String(formData.ID_TIPOIDENTIFICACION))
+                                            ?.NOMBRE_TIPOIDENTIFICACION?.toLowerCase()
+                                            .includes('pasaporte')
+                                            ? 13
+                                            : 10
+                                    }
                                     name="IDENTIFICACION_PERSONA"
-                                    placeholder="Ej: 1725608090"
+                                    placeholder={
+                                        tiposIdentificacion
+                                            .find((t) => String(t.ID_TIPOIDENTIFICACION) === String(formData.ID_TIPOIDENTIFICACION))
+                                            ?.NOMBRE_TIPOIDENTIFICACION?.toLowerCase()
+                                            .includes('pasaporte')
+                                            ? 'Ej: AB123456'
+                                            : 'Ej: 1725608090'
+                                    }
                                     value={formData.IDENTIFICACION_PERSONA || ''}
                                     onChange={handleChange}
                                     onBlur={() => handleBlur('IDENTIFICACION_PERSONA')}
                                     invalid={!!errors.IDENTIFICACION_PERSONA}
+                                    style={
+                                        tiposIdentificacion
+                                            .find((t) => String(t.ID_TIPOIDENTIFICACION) === String(formData.ID_TIPOIDENTIFICACION))
+                                            ?.NOMBRE_TIPOIDENTIFICACION?.toLowerCase()
+                                            .includes('pasaporte')
+                                            ? { textTransform: 'uppercase' }
+                                            : undefined
+                                    }
                                 />
                             </CInputGroup>
                             {errors.IDENTIFICACION_PERSONA && (
@@ -382,7 +411,7 @@ const Modal_Edit = (props: ModalEditProps) => {
                             ) : (
                                 <div className="mt-2 d-flex align-items-center gap-3 p-2 bg-body-tertiary rounded border border-dashed">
                                     <div
-                                        className="rounded-circle border border-2 border-secondary d-flex align-items-center justify-content-center bg-body-secondary text-secondary"
+                                        className="rounded-circle border-solid border-2 border-secondary d-flex align-items-center justify-content-center bg-body-secondary text-secondary"
                                         style={{ width: '75px', height: '75px', minWidth: '75px', userSelect: 'none' }}
                                     >
                                         <CIcon icon={cilUser} size="xl" className="text-secondary opacity-50" />
@@ -505,7 +534,10 @@ const Modal_Edit = (props: ModalEditProps) => {
                     className="hover:text-white shadow-sm"
                     disabled={loading}
                     size="sm"
-                    onClick={handleClose}
+                    onClick={(e) => {
+                        (e.currentTarget as HTMLElement)?.blur()
+                        handleClose()
+                    }}
                 >
                     <CIcon icon={cilExitToApp} className="me-1" />
                     {readOnly ? 'Cerrar' : 'Cancelar'}
@@ -519,6 +551,9 @@ const Modal_Edit = (props: ModalEditProps) => {
                         form="formEditUsuario"
                         disabled={loading}
                         className="hover:text-white shadow-sm"
+                        onClick={(e) => {
+                            (e.currentTarget as HTMLElement)?.blur()
+                        }}
                     >
                         {loading ? (
                             <>

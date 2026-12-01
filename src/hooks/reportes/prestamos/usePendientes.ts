@@ -3,7 +3,8 @@ import { useDispatch, useSelector } from 'react-redux'
 import Swal from 'sweetalert2'
 import { RootState, AppDispatch } from '@/store'
 import { Pendientes } from '@/Service/rco/Prestamos'
-import { STORAGE_BASE_URL, descargarArchivo } from '@/utils/imageUtils'
+import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
+import{descargarArchivo} from '@/utils/downloadUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
@@ -11,7 +12,7 @@ import {
   PrestamoReporteItem,
 } from '@/slices/reporteSlice'
 
-export { STORAGE_BASE_URL, descargarArchivo }
+export { VITE_SERVER_URL_REPORT, descargarArchivo }
 export type { PrestamoReporteItem }
 
 export const useReportePendientesDevolver = () => {
@@ -190,7 +191,7 @@ export const useReportePendientesDevolver = () => {
 
     const downloadLink = excelLink || reporteState.archivoDescarga
     if (downloadLink) {
-      await descargarArchivo(`${STORAGE_BASE_URL}/prestamos/${downloadLink}`)
+      await descargarArchivo(`${VITE_SERVER_URL_REPORT}/prestamos/${downloadLink}`)
     }
   }, [canDescargarLibrosPendientes, excelLink, reporteState.archivoDescarga, verificarAccionEnServidor])
 

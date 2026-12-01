@@ -1,10 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { CatalogoOption } from '@/slices/libroSlice'
-import { Autores, ListarAutorLib } from '@/Service/rco/AutorLib'
-import { CatLibros } from '@/Service/rco/CatLib'
-import { ListarGeneroLib } from '@/Service/rco/GenLib'
-import { ListarEditLib } from '@/Service/rco/EditLib'
-import { ListarProveedorLib } from '@/Service/rco/ProveedorLib'
+import { ListarAutorLib } from '@/Service/rco/AutorLib'
 import { listarFormatLib } from '@/Service/rco/FormatLib'
 import { ListarTipoLib } from '@/Service/rco/TipLib'
 
@@ -46,22 +42,13 @@ const toArray = (val: any): any[] => {
 const fetchAutoresList = async (): Promise<any[]> => {
   try {
     const res = await ListarAutorLib()
-    const list = toArray(res)
-    if (list.length > 0) return list
+    return toArray(res)
   } catch (err) {
-    console.warn('ListarAutorLib falló en catálogos, intentando con Autores():', err)
-  }
-
-  try {
-    const res2 = await Autores()
-    return toArray(res2)
-  } catch (err) {
-    console.warn('Autores() falló en catálogos:', err)
+    console.warn('ListarAutorLib falló en catálogos:', err)
     return []
   }
 }
 
-// Caché en memoria compartido (evita saturar el estado global de Redux y previene lag en DevTools)
 let cachedCatalogos: CatalogosLibrosData | null = null
 let pendingPromise: Promise<CatalogosLibrosData> | null = null
 const listeners = new Set<(data: CatalogosLibrosData) => void>()
@@ -83,19 +70,7 @@ export const fetchCatalogosData = async (
 
   pendingPromise = (async () => {
     try {
-      const [
-        resCat,
-        resGen,
-        resEdit,
-        resProv,
-        resForm,
-        resTipo,
-        resAut,
-      ] = await Promise.allSettled([
-        CatLibros(),
-        ListarGeneroLib(),
-        ListarEditLib(),
-        ListarProveedorLib(),
+      const [resForm, resTipo, resAut] = await Promise.allSettled([
         listarFormatLib(),
         ListarTipoLib(),
         fetchAutoresList(),
@@ -109,46 +84,6 @@ export const fetchCatalogosData = async (
         formatos: [],
         tipos: [],
         autores: [],
-      }
-
-      if (resCat.status === 'fulfilled') {
-        const list = toArray(resCat.value)
-        data.categorias = list
-          .map((c: any) => ({
-            value: c.ID_CATEGORIA,
-            label: String(c.NOMBRE_CATEGORIA || '').trim(),
-          }))
-          .filter((c) => c.value !== undefined && c.value !== null && c.value !== '' && c.label !== '')
-      }
-
-      if (resGen.status === 'fulfilled') {
-        const list = toArray(resGen.value)
-        data.generos = list
-          .map((g: any) => ({
-            value: g.ID_RCOGENERO,
-            label: String(g.NOMBRE_RCOGENERO || '').trim(),
-          }))
-          .filter((g) => g.value !== undefined && g.value !== null && g.value !== '' && g.label !== '')
-      }
-
-      if (resEdit.status === 'fulfilled') {
-        const list = toArray(resEdit.value)
-        data.editoriales = list
-          .map((e: any) => ({
-            value: e.ID_EDITORIAL,
-            label: String(e.NOMBRE_EDITORIAL || '').trim(),
-          }))
-          .filter((e) => e.value !== undefined && e.value !== null && e.value !== '' && e.label !== '')
-      }
-
-      if (resProv.status === 'fulfilled') {
-        const list = toArray(resProv.value)
-        data.proveedores = list
-          .map((p: any) => ({
-            value: p.ID_PROVEEDOR,
-            label: String(p.NOMBRE_PROVEEDOR || '').trim(),
-          }))
-          .filter((p) => p.value !== undefined && p.value !== null && p.value !== '' && p.label !== '')
       }
 
       if (resForm.status === 'fulfilled') {

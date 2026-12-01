@@ -3,19 +3,27 @@ import { useSearchParams } from 'react-router-dom'
 import Swal from 'sweetalert2'
 import { AuthFormSplitScreen } from '@/components/ui/login'
 import { useAuth } from '@/hooks/auth/useAuth'
-import busImg from '@/assets/images/bus-1.jpg'
-import logoImg from '@/assets/images/logo-recreo.png'
+import busImg from '@/assets/images/bus.jpg'
+import logoImg from '@/assets/images/bibliorecreo_logo.png'
 
 const Login = () => {
   const { handleLoginSubmit, clearAuthSession } = useAuth()
   const [searchParams] = useSearchParams()
 
   useEffect(() => {
+    let reason: string | null = null
+    try {
+      reason = window.sessionStorage.getItem('biblio_logout_reason')
+      if (reason) window.sessionStorage.removeItem('biblio_logout_reason')
+    } catch {}
+
     const isInactive =
+      reason === 'inactive' ||
       searchParams.get('user_inactive') === 'true' ||
       window.location.hash.includes('user_inactive')
 
     const isExpired =
+      reason === 'expired' ||
       searchParams.get('session_expired') === 'true' ||
       window.location.hash.includes('session_expired')
 
@@ -53,7 +61,7 @@ const Login = () => {
             alt="BiblioRecreo Logo"
             className="h-14 sm:h-16 md:h-18 lg:h-20 w-auto object-contain drop-shadow-sm"
             onError={(e) => {
-              (e.currentTarget as HTMLImageElement).src = '/logo-recreo.png'
+              (e.currentTarget as HTMLImageElement).src = '/bibliorecreo_logo.png'
             }}
           />
         </div>

@@ -4,7 +4,8 @@ import Swal from 'sweetalert2'
 import { RootState, AppDispatch } from '@/store'
 import { ListarPersonaReport } from '@/Service/tab/Persona'
 import { ListarGenero } from '@/Service/tab/Genero'
-import { STORAGE_BASE_URL, descargarArchivo } from '@/utils/imageUtils'
+import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
+import{descargarArchivo} from '@/utils/downloadUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
@@ -13,7 +14,7 @@ import {
   GeneroOption,
 } from '@/slices/reporteSlice'
 
-export { STORAGE_BASE_URL, descargarArchivo }
+export { VITE_SERVER_URL_REPORT, descargarArchivo }
 export type { PersonaReporteItem, GeneroOption }
 
 export const useReporteUsuariosEdadGenero = () => {
@@ -221,7 +222,7 @@ export const useReporteUsuariosEdadGenero = () => {
 
     const downloadLink = excelLink || reporteState.archivoDescarga
     if (downloadLink) {
-      await descargarArchivo(`${STORAGE_BASE_URL}/personas/${downloadLink}`)
+      await descargarArchivo(`${VITE_SERVER_URL_REPORT}/personas/${downloadLink}`)
     }
   }, [canDescargarUsuariosInscritos, excelLink, reporteState.archivoDescarga, verificarAccionEnServidor])
 

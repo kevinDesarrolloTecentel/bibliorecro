@@ -2,8 +2,8 @@ import Swal from 'sweetalert2'
 
 const translateFieldName = (field: string): string => {
   const f = field.toLowerCase().replace(/[_-]/g, ' ').trim()
-  if (f.includes('nick') || f.includes('usuario')) return 'Usuario'
   if (f.includes('pass') || f.includes('contrase')) return 'Contraseña'
+  if (f.includes('nick') || f.includes('usuario')) return 'Usuario'
   if (f.includes('nombre')) return 'Nombres Completos'
   if (f.includes('rol')) return 'Rol'
   if (f.includes('estado')) return 'Estado'
@@ -27,10 +27,16 @@ const translateErrorMessage = (msg: string, fieldName: string = ''): string => {
     return `El ${fieldName || 'campo'} ya se encuentra registrado en el sistema.`
   }
 
-  const minMatch = lower.match(/must be at least (\d+) characters/)
+  const minMatch =
+    lower.match(/must be at least (\d+) characters/) ||
+    lower.match(/debe tener al menos (\d+) caracteres/)
   if (minMatch) {
     const min = minMatch[1]
-    if (fieldName.toLowerCase().includes('contrase') || lower.includes('password')) {
+    if (
+      fieldName.toLowerCase().includes('contrase') ||
+      lower.includes('password') ||
+      lower.includes('contrase')
+    ) {
       return `La contraseña debe tener al menos ${min} caracteres.`
     }
     return `El campo ${fieldName || 'indicado'} debe tener al menos ${min} caracteres.`
@@ -110,7 +116,7 @@ export const parseApiErrors = (
         isDuplicate = true
       }
       if (singleMsg !== 'The given data was invalid.') {
-        rawErrors.push(translateErrorMessage(singleMsg, 'Usuario'))
+        rawErrors.push(translateErrorMessage(singleMsg, ''))
       }
     }
   }

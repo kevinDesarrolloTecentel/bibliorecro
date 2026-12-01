@@ -118,14 +118,43 @@ const Modal_Register = (props: ModalRegisterProps) => {
                             </CInputGroupText>
                             <CFormInput
                                 type="text"
-                                inputMode="numeric"
-                                maxLength={110}
+                                inputMode={
+                                    tiposIdentificacion
+                                        .find((t) => String(t.ID_TIPOIDENTIFICACION) === String(formData.ID_TIPOIDENTIFICACION))
+                                        ?.NOMBRE_TIPOIDENTIFICACION?.toLowerCase()
+                                        .includes('pasaporte')
+                                        ? 'text'
+                                        : 'numeric'
+                                }
+                                maxLength={
+                                    tiposIdentificacion
+                                        .find((t) => String(t.ID_TIPOIDENTIFICACION) === String(formData.ID_TIPOIDENTIFICACION))
+                                        ?.NOMBRE_TIPOIDENTIFICACION?.toLowerCase()
+                                        .includes('pasaporte')
+                                        ? 13
+                                        : 10
+                                }
                                 name="IDENTIFICACION_PERSONA"
-                                placeholder="Ej: 1725608090"
+                                placeholder={
+                                    tiposIdentificacion
+                                        .find((t) => String(t.ID_TIPOIDENTIFICACION) === String(formData.ID_TIPOIDENTIFICACION))
+                                        ?.NOMBRE_TIPOIDENTIFICACION?.toLowerCase()
+                                        .includes('pasaporte')
+                                        ? 'Ej: AB123456'
+                                        : 'Ej: 1725608090'
+                                }
                                 value={formData.IDENTIFICACION_PERSONA || ''}
                                 onChange={handleChange}
                                 onBlur={() => handleBlur('IDENTIFICACION_PERSONA')}
                                 invalid={!!errors.IDENTIFICACION_PERSONA}
+                                style={
+                                    tiposIdentificacion
+                                        .find((t) => String(t.ID_TIPOIDENTIFICACION) === String(formData.ID_TIPOIDENTIFICACION))
+                                        ?.NOMBRE_TIPOIDENTIFICACION?.toLowerCase()
+                                        .includes('pasaporte')
+                                        ? { textTransform: 'uppercase' }
+                                        : undefined
+                                }
                             />
                         </CInputGroup>
                         {errors.IDENTIFICACION_PERSONA && (
@@ -293,15 +322,15 @@ const Modal_Register = (props: ModalRegisterProps) => {
                             <div className="text-danger small mt-1">{errors.FOTO_PERSONA}</div>
                         )}
                         {previewFoto && (
-                            <div className="mt-2 d-flex align-items-center gap-3 p-2 bg-light rounded border shadow-sm">
+                            <div className="mt-2 d-flex align-items-center gap-3 p-2 rounded border shadow-sm">
                                 <img
                                     src={previewFoto}
                                     alt="Vista previa"
-                                    className="rounded-circle border border-2 border-primary shadow-sm object-fit-cover"
+                                    className="rounded-circle border-solid border-2 border-primary shadow-sm object-fit-cover"
                                     style={{ width: '75px', height: '75px' }}
                                 />
                                 <div>
-                                    <span className="fw-semibold d-block small text-dark">Vista previa seleccionada</span>
+                                    <span className="fw-semibold d-block small text-muted">Vista previa seleccionada</span>
                                     <span className="text-muted small">Esta imagen se asociará al nuevo usuario.</span>
                                 </div>
                             </div>
@@ -436,8 +465,12 @@ const Modal_Register = (props: ModalRegisterProps) => {
                     color="danger"
                     variant="outline"
                     size="sm"
-                    className="hover:text-white shadow-sm" disabled={loading}
-                    onClick={handleClose}
+                    className="hover:text-white shadow-sm"
+                    disabled={loading}
+                    onClick={(e) => {
+                        (e.currentTarget as HTMLElement)?.blur()
+                        handleClose()
+                    }}
                 >
                     <CIcon icon={cilExitToApp} className="me-1" />
                     Cancelar
@@ -450,7 +483,11 @@ const Modal_Register = (props: ModalRegisterProps) => {
                         size="sm"
                         form="formRegistroUsuario"
                         disabled={loading}
-                        className="hover:text-white shadow-sm"                    >
+                        className="hover:text-white shadow-sm"
+                        onClick={(e) => {
+                            (e.currentTarget as HTMLElement)?.blur()
+                        }}
+                    >
                         {loading ? (
                             <>
                                 <CSpinner size="sm" className="me-1" />

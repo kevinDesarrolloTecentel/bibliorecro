@@ -11,11 +11,17 @@ export default defineConfig(() => {
     build: {
       outDir: 'build',
       sourcemap: false,
+      chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {
           entryFileNames: 'assets/[hash].js',
           chunkFileNames: 'assets/[hash].js',
           assetFileNames: 'assets/[hash].[ext]',
+          manualChunks: {
+            'vendor-react': ['react', 'react-dom', 'react-router-dom', '@reduxjs/toolkit', 'react-redux'],
+            'vendor-coreui': ['@coreui/react-pro', '@coreui/coreui-pro', '@coreui/icons', '@coreui/icons-react'],
+            'vendor-charts': ['chart.js', '@coreui/chartjs', '@coreui/react-chartjs'],
+          }
         },
       },
     },
@@ -44,6 +50,7 @@ export default defineConfig(() => {
     server: {
       host: true,
       port: 3000,
+      
     },
     preview: {
       port: 4173,

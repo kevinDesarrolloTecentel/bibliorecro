@@ -45,6 +45,9 @@ const Modal_Edit_bk: React.FC<ModalEditBkProps> = (props) => {
     loading,
     errors,
     catalogos,
+    paginatedCatalogos,
+    autoresPaginados,
+    selectedLabels,
     handleChange,
     handleSelectChange,
     handleClose,
@@ -125,13 +128,14 @@ const Modal_Edit_bk: React.FC<ModalEditBkProps> = (props) => {
               <SearchableSelect
                 name="ID_CATEGORIA"
                 value={formData.ID_CATEGORIA}
-                options={catalogos.categorias}
+                options={paginatedCatalogos.categorias.options}
                 onChange={(val) => handleSelectChange('ID_CATEGORIA', val)}
                 invalid={!!errors.ID_CATEGORIA}
-                loading={catalogos.loading && catalogos.categorias.length === 0}
+                loading={paginatedCatalogos.categorias.loading && paginatedCatalogos.categorias.options.length === 0}
+                pagination={paginatedCatalogos.categorias.pagination}
+                selectedLabel={selectedLabels.categoria}
                 placeholder="Seleccionar categoría o buscar..."
                 maxLength={30}
-
               />
             </CInputGroup>
             {errors.ID_CATEGORIA && (
@@ -149,10 +153,12 @@ const Modal_Edit_bk: React.FC<ModalEditBkProps> = (props) => {
               <SearchableSelect
                 name="ID_RCOGENERO"
                 value={formData.ID_RCOGENERO}
-                options={catalogos.generos}
+                options={paginatedCatalogos.generos.options}
                 onChange={(val) => handleSelectChange('ID_RCOGENERO', val)}
                 invalid={!!errors.ID_RCOGENERO}
-                loading={catalogos.loading && catalogos.generos.length === 0}
+                loading={paginatedCatalogos.generos.loading && paginatedCatalogos.generos.options.length === 0}
+                pagination={paginatedCatalogos.generos.pagination}
+                selectedLabel={selectedLabels.genero}
                 placeholder="Seleccionar género o buscar..."
                 maxLength={30}
               />
@@ -172,10 +178,12 @@ const Modal_Edit_bk: React.FC<ModalEditBkProps> = (props) => {
               <SearchableSelect
                 name="ID_PROVEEDOR"
                 value={formData.ID_PROVEEDOR}
-                options={catalogos.proveedores}
+                options={paginatedCatalogos.proveedores.options}
                 onChange={(val) => handleSelectChange('ID_PROVEEDOR', val)}
                 invalid={!!errors.ID_PROVEEDOR}
-                loading={catalogos.loading && catalogos.proveedores.length === 0}
+                loading={paginatedCatalogos.proveedores.loading && paginatedCatalogos.proveedores.options.length === 0}
+                pagination={paginatedCatalogos.proveedores.pagination}
+                selectedLabel={selectedLabels.proveedor}
                 placeholder="Seleccionar proveedor o buscar..."
                 maxLength={30}
               />
@@ -222,10 +230,12 @@ const Modal_Edit_bk: React.FC<ModalEditBkProps> = (props) => {
               <SearchableSelect
                 name="ID_AUTOR"
                 value={formData.ID_AUTOR}
-                options={catalogos.autores}
+                options={autoresPaginados.options}
                 onChange={(val) => handleSelectChange('ID_AUTOR', val)}
                 invalid={!!errors.ID_AUTOR}
-                loading={catalogos.loading && catalogos.autores.length === 0}
+                loading={autoresPaginados.loading}
+                pagination={autoresPaginados.pagination}
+                selectedLabel={selectedLabels.autor}
                 placeholder="Seleccionar autor o buscar..."
                 maxLength={30}
               />
@@ -245,10 +255,12 @@ const Modal_Edit_bk: React.FC<ModalEditBkProps> = (props) => {
               <SearchableSelect
                 name="ID_EDITORIAL"
                 value={formData.ID_EDITORIAL}
-                options={catalogos.editoriales}
+                options={paginatedCatalogos.editoriales.options}
                 onChange={(val) => handleSelectChange('ID_EDITORIAL', val)}
                 invalid={!!errors.ID_EDITORIAL}
-                loading={catalogos.loading && catalogos.editoriales.length === 0}
+                loading={paginatedCatalogos.editoriales.loading && paginatedCatalogos.editoriales.options.length === 0}
+                pagination={paginatedCatalogos.editoriales.pagination}
+                selectedLabel={selectedLabels.editorial}
                 placeholder="Seleccionar editorial o buscar..."
                 maxLength={30}
               />

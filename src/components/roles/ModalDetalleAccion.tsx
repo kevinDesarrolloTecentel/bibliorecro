@@ -50,6 +50,7 @@ export const ModalDetalleAccion: React.FC<ModalDetalleAccionProps> = ({
         onClose={onClose}
         alignment="center"
         className="modal-detalle-accion"
+        backdrop="static"
       >
         <CModalHeader className="border-bottom py-3 px-4 bg-body-tertiary">
           <CModalTitle className="d-flex align-items-center gap-2 text-body fs-6 fw-bold">

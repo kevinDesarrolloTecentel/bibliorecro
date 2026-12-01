@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useSelector, useDispatch } from 'react-redux'
 import type { RootState } from '../../store'
@@ -39,36 +39,33 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   const currentPath = location.pathname.split('?')[0].replace(/\/+$/, '') || '/'
   const normalizedPath = normalizePath(currentPath)
 
+  const [permisosError, setPermisosError] = useState(false)
+
   useEffect(() => {
-    if (isAuthenticated && !permisosCargados) {
-      recargarPermisos()
+    if (!isAuthenticated || permisosCargados) return
+    let cancelled = false
+    recargarPermisos().then((res) => {
+      if (!cancelled && !res) {
+        setPermisosError(true)
+      }
+    })
+    return () => {
+      cancelled = true
     }
   }, [isAuthenticated, permisosCargados, recargarPermisos])
-
-  // Recordar la ruta válida en la que está actualmente el usuario
-  useEffect(() => {
-    if (isAuthenticated && permisosCargados) {
-      const isAllowed = requiredPermission
-        ? hasPermission(requiredPermission)
-        : normalizedPath === '/' || canAccessPath(normalizedPath)
-
-      if (isAllowed) {
-        try {
-          sessionStorage.setItem('last_valid_route', normalizedPath)
-        } catch {}
-      }
-    }
-  }, [isAuthenticated, permisosCargados, normalizedPath, requiredPermission, hasPermission, canAccessPath])
 
   useEffect(() => {
     if (!isAuthenticated) return
 
     const verificarExpiracion = () => {
       if (!isSessionValid(user)) {
+        const isInactive = !isUserActive(user)
+        try {
+          window.sessionStorage.setItem('biblio_logout_reason', isInactive ? 'inactive' : 'expired')
+        } catch {}
         clearAuthSession()
         dispatch(sessionExpired())
         if (!window.location.hash.includes('#/login')) {
-          const isInactive = !isUserActive(user)
           window.location.replace(`/#/login?${isInactive ? 'user_inactive=true' : 'session_expired=true'}`)
         }
       }
@@ -85,6 +82,12 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }, [isAuthenticated, user, dispatch])
 
   if (!isAuthenticated) {
+    return <Navigate to={redirectTo} replace />
+  }
+
+  if (permisosError && !permisosCargados) {
+    clearAuthSession()
+    dispatch(sessionExpired())
     return <Navigate to={redirectTo} replace />
   }
 

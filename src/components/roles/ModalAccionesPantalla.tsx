@@ -101,7 +101,7 @@ export const ModalAccionesPantalla: React.FC<ModalAccionesPantallaProps> = ({
 
   return (
     <>
-      <CModal visible={visible} onClose={onClose} size="lg" alignment="center">
+      <CModal visible={visible} onClose={onClose} size="lg" alignment="center" backdrop="static">
       <CModalHeader className="border-bottom py-3 px-4 bg-body-tertiary">
         <CModalTitle className="d-flex align-items-center gap-2 text-body fs-5 w-100">
           <motion.div

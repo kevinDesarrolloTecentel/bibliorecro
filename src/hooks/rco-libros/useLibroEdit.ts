@@ -3,6 +3,7 @@ import Swal from 'sweetalert2'
 import { LibroFormData, Libros, initialLibroFormData } from '@/models/rco/libros.model'
 
 import { useCatalogosLibros } from './useCatalogosLibros'
+import { useBookPaginatedCatalogos, useLocalPaginatedOptions } from './usePaginatedCatalogo'
 import { ActualizarLibro, VerLibros } from '@/Service/rco/Libros'
 import { parseDatePickerValue } from '@/utils/dateUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
@@ -30,8 +31,21 @@ export const useLibroEdit = ({
   const [formData, setFormData] = useState<LibroFormData>(initialLibroFormData)
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState<{ [key: string]: string }>({})
+  const [selectedLabels, setSelectedLabels] = useState<{
+    categoria?: string
+    genero?: string
+    proveedor?: string
+    editorial?: string
+    autor?: string
+  }>({})
 
   const catalogos = useCatalogosLibros(true)
+  const paginatedCatalogos = useBookPaginatedCatalogos(true)
+  const autoresPaginados = useLocalPaginatedOptions(
+    catalogos.autores,
+    10,
+    catalogos.loading && catalogos.autores.length === 0,
+  )
 
   const lastFetchedIdRef = React.useRef<string | number | null>(null)
 
@@ -75,6 +89,14 @@ export const useLibroEdit = ({
         ESTADO_LIBROS: estadoVal,
       })
       setErrors({})
+      const rawLibro: any = libro
+      setSelectedLabels({
+        categoria: rawLibro.CATEGORIA?.NOMBRE_CATEGORIA || rawLibro.NOMBRE_CATEGORIA || undefined,
+        genero: rawLibro.GENERO?.NOMBRE_RCOGENERO || rawLibro.NOMBRE_RCOGENERO || undefined,
+        proveedor: rawLibro.PROVEEDOR?.NOMBRE_PROVEEDOR || rawLibro.NOMBRE_PROVEEDOR || undefined,
+        editorial: rawLibro.EDITORIAL?.NOMBRE_EDITORIAL || rawLibro.NOMBRE_EDITORIAL || undefined,
+        autor: rawLibro.AUTOR?.NOMBRE_AUTOR || rawLibro.NOMBRE_AUTOR || undefined,
+      })
 
       const id = libro.ID_LIBROS
       if (id && lastFetchedIdRef.current !== id) {
@@ -85,6 +107,13 @@ export const useLibroEdit = ({
             if (data && typeof data === 'object') {
               const rawFecha = data.FECHAEDICION_LIBROS
               const parsedFecha = rawFecha ? parseDatePickerValue(rawFecha) : null
+              setSelectedLabels((prev) => ({
+                categoria: data.CATEGORIA?.NOMBRE_CATEGORIA || data.NOMBRE_CATEGORIA || prev.categoria,
+                genero: data.GENERO?.NOMBRE_RCOGENERO || data.NOMBRE_RCOGENERO || prev.genero,
+                proveedor: data.PROVEEDOR?.NOMBRE_PROVEEDOR || data.NOMBRE_PROVEEDOR || prev.proveedor,
+                editorial: data.EDITORIAL?.NOMBRE_EDITORIAL || data.NOMBRE_EDITORIAL || prev.editorial,
+                autor: data.AUTOR?.NOMBRE_AUTOR || data.NOMBRE_AUTOR || prev.autor,
+              }))
               setFormData((prev) => ({
                 ...prev,
                 ID_CATEGORIA: data.ID_CATEGORIA ?? prev.ID_CATEGORIA,
@@ -361,6 +390,9 @@ export const useLibroEdit = ({
     loading,
     errors,
     catalogos,
+    paginatedCatalogos,
+    autoresPaginados,
+    selectedLabels,
     handleChange,
     handleSelectChange,
     handleClose,

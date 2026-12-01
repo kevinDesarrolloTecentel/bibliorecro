@@ -152,7 +152,7 @@ export function AuthFormSplitScreen({
       <WaveRibbonsBackground />
 
       <div className="relative z-10 w-full max-w-6xl xl:max-w-7xl flex flex-col md:flex-row items-center justify-center md:justify-around lg:justify-between gap-10 md:gap-14 lg:gap-20 xl:gap-24 px-4 sm:px-8 py-6">
-        
+
         {/* Columna Izquierda: Formulario con animación de entrada */}
         <motion.div
           initial={{ opacity: 0, x: -30 }}
@@ -292,8 +292,8 @@ export function AuthFormSplitScreen({
               className="w-full h-full object-cover object-center"
               onError={(e) => {
                 const target = e.currentTarget as HTMLImageElement;
-                if (!target.src.includes("/bus-1.jpg")) {
-                  target.src = "/bus-1.jpg";
+                if (!target.src.includes("/bus.jpg")) {
+                  target.src = "/bus.jpg";
                 }
               }}
             />

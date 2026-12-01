@@ -124,7 +124,7 @@ const Editorial = () => {
             </CCardHeader>
             <CCardBody className="p-3">
               <label className="form-label small fw-semibold text-muted">
-                Busca la Editorial por su Nombre:
+                Buscar editorial por Nombre:
               </label>
               <CInputGroup className="mb-3">
                 <CInputGroupText className="bg-body">

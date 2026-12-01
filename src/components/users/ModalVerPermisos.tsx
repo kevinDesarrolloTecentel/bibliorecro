@@ -191,6 +191,7 @@ const ModalVerPermisos: React.FC<ModalVerPermisosProps> = ({
             size="xl"
             alignment="center"
             className="modal-permisos-matriz"
+            backdrop="static"
         >
             <CModalHeader className="border-bottom py-3 px-4 bg-body-tertiary">
                 <CModalTitle className="d-flex align-items-center gap-2 fs-5 fw-bold text-body">

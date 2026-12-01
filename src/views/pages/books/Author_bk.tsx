@@ -116,7 +116,7 @@ const Author: React.FC = () => {
 
             <CCardBody className="p-3">
               <label className="form-label small fw-semibold text-muted">
-                Buscar autor por nombre:
+                Buscar autor por Nombre:
               </label>
               <CInputGroup className="mb-3">
                 <CInputGroupText className="bg-body border">

@@ -11,6 +11,7 @@ import {
   addCategoria,
   updateCategoria,
   removeCategoria,
+  resetCategorias,
 } from '@/slices/detallesLibroSlice'
 
 export type CategoriaItem = Categoria
@@ -98,7 +99,7 @@ export const useCategoria = ({
       setLoadingCategorias(true)
       try {
         const q = searchQuery.trim()
-        const response = await CatLibros({ page, search: q, per_page: 10 })
+        const response = await CatLibros({ page, nombre: q, per_page: 10 })
         let rawList: any[] = []
         let total = 0
         let lastPage = 1
@@ -147,12 +148,17 @@ export const useCategoria = ({
     [dispatch],
   )
 
-  // Carga inicial
+  // Carga inicial y limpieza al salir del módulo
   useEffect(() => {
     if (autoFetch) {
       fetchCategorias(1, '')
     }
-  }, [autoFetch, fetchCategorias])
+    return () => {
+      if (autoFetch) {
+        dispatch(resetCategorias())
+      }
+    }
+  }, [autoFetch, fetchCategorias, dispatch])
 
   // Búsqueda con debounce en servidor
   useEffect(() => {

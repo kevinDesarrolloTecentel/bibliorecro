@@ -11,6 +11,7 @@ import {
   addProveedor,
   updateProveedor,
   removeProveedor,
+  resetProveedores,
 } from '@/slices/detallesLibroSlice'
 
 export type ProveedorItem = Proveedor
@@ -96,7 +97,7 @@ export const useProveedor = ({
       setLoadingProveedor(true)
       try {
         const q = searchQuery.trim()
-        const response = await ListarProveedorLib({ page, search: q, per_page: 10 })
+        const response = await ListarProveedorLib({ page, nombre: q, per_page: 10 })
         let rawList: any[] = []
         let total = 0
         let lastPage = 1
@@ -149,12 +150,17 @@ export const useProveedor = ({
     [dispatch],
   )
 
-  // Carga inicial
+  // Carga inicial y limpieza al salir del módulo
   useEffect(() => {
     if (autoFetch) {
       fetchProveedores(1, '')
     }
-  }, [autoFetch, fetchProveedores])
+    return () => {
+      if (autoFetch) {
+        dispatch(resetProveedores())
+      }
+    }
+  }, [autoFetch, fetchProveedores, dispatch])
 
   // Búsqueda con debounce en servidor
   useEffect(() => {

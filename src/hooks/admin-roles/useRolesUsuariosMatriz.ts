@@ -3,7 +3,7 @@ import Swal from 'sweetalert2'
 import { useDispatch, useSelector } from 'react-redux'
 import { RootState } from '@/store'
 import { setUsuarios, actualizarRolesUsuario } from '@/slices/adminSlice'
-import { asignarRolesUsuario, listarUsuariosConRoles } from '@/Service/adm/Rol'
+import { asignarRolesUsuario, listarUsuariosConRoles } from '@/Service/adm/Permisos'
 import { AdminUsuario } from '@/models/adm/user.model'
 import { AdminRol } from '@/models/adm/rol.model'
 import { usePermissions, marcarCambioPermisos } from '@/hooks/auth/usePermissions'
@@ -12,10 +12,10 @@ import { parseApiErrors, showErrorAlert } from '@/utils/errors'
 
 export const useRolesUsuariosMatriz = (_rolesList: AdminRol[] = [], fetchRoles?: () => Promise<void>) => {
   const { user } = useAuth()
-  const { canDoAction } = usePermissions()
+  const { canDoAction, verificarAccionEnServidor } = usePermissions()
 
   const canCheckboxRoles = canDoAction('btn_checkbox_roles')
-
+  const [errorUsuarios, setErrorUsuarios] = useState<string | null>(null)
   const dispatch = useDispatch()
   const usuarios = useSelector((state: RootState) => state.admin.usuarios)
   const [userRolesMap, setUserRolesMap] = useState<Record<number, Set<number>>>({})
@@ -44,6 +44,8 @@ export const useRolesUsuariosMatriz = (_rolesList: AdminRol[] = [], fetchRoles?:
 
   const fetchUsuarios = useCallback(async () => {
     setLoadingUsuarios(true)
+
+    setErrorUsuarios(null)
     try {
       const datos = await listarUsuariosConRoles()
       const lista: AdminUsuario[] = Array.isArray(datos)
@@ -63,7 +65,12 @@ export const useRolesUsuariosMatriz = (_rolesList: AdminRol[] = [], fetchRoles?:
       })
 
       setUserRolesMap(newMap)
-    } catch (error) {
+    } catch (error: any) {
+      const msg =
+        error?.response?.data?.message ||
+        error?.message ||
+        'Error al consultar usuarios.'
+      setErrorUsuarios(msg)
       console.error('Error al cargar usuarios para matriz de roles:', error)
     } finally {
       setLoadingUsuarios(false)
@@ -165,6 +172,18 @@ export const useRolesUsuariosMatriz = (_rolesList: AdminRol[] = [], fetchRoles?:
       .map(Number)
       .filter((n) => !isNaN(n) && n > 0)
 
+    const tienePermiso = await verificarAccionEnServidor('btn_checkbox_roles')
+    if (!tienePermiso) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Acceso Denegado',
+        text: 'No tienes permisos para asignar o remover roles.',
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Entendido',
+      })
+      return
+    }
+
     setSavingUserId(usuarioId)
     try {
       await asignarRolesUsuario(usuarioId, cleanRolesArray)
@@ -227,6 +246,7 @@ export const useRolesUsuariosMatriz = (_rolesList: AdminRol[] = [], fetchRoles?:
     handleConfirmarCambioRol,
     handleRefrescarTodo,
     fetchUsuarios,
+    errorUsuarios,
     canCheckboxRoles,
   }
 }

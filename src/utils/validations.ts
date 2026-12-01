@@ -15,6 +15,31 @@ export const filterOnlyDigits = (value: string, maxLength: number = 10): string 
 }
 
 /**
+ * Filtra un string permitiendo únicamente caracteres alfanuméricos (A-Z, 0-9) en mayúsculas.
+ */
+export const filterAlphanumeric = (value: string, maxLength: number = 13): string => {
+  return value.replace(/[^a-zA-Z0-9]/g, '').slice(0, maxLength).toUpperCase()
+}
+
+/**
+ * Determina si el tipo de identificación seleccionado corresponde a Pasaporte.
+ */
+export const isTipoPasaporte = (
+  tipoId?: string | number | null,
+  tiposIdentificacion: Array<{
+    ID_TIPOIDENTIFICACION?: string | number
+    NOMBRE_TIPOIDENTIFICACION?: string
+  }> = [],
+): boolean => {
+  if (!tipoId && tipoId !== 0) return false
+  const found = tiposIdentificacion.find(
+    (t) => String(t.ID_TIPOIDENTIFICACION) === String(tipoId),
+  )
+  const nombre = String(found?.NOMBRE_TIPOIDENTIFICACION || '').toLowerCase()
+  return nombre.includes('pasaporte')
+}
+
+/**
  * Filtra un string permitiendo únicamente letras (incluyendo tildes y ñ) y espacios.
  */
 export const filterOnlyLetters = (value: string): string => {
@@ -42,7 +67,7 @@ export const isValidEmail = (email: string): boolean => {
 export const validatePersonaField = (
   name: string,
   value: any,
-  extraContext?: { file?: File | null }
+  extraContext?: { file?: File | null; esPasaporte?: boolean }
 ): string | undefined => {
   const strVal = typeof value === 'string' ? value.trim() : String(value ?? '').trim()
 
@@ -53,6 +78,15 @@ export const validatePersonaField = (
 
     case 'IDENTIFICACION_PERSONA':
       if (!strVal) return 'El número de identificación es requerido.'
+      if (extraContext?.esPasaporte) {
+        if (!/^[a-zA-Z0-9]+$/.test(strVal)) {
+          return 'El pasaporte solo debe contener letras y números.'
+        }
+        if (strVal.length < 3 || strVal.length > 13) {
+          return `El pasaporte debe tener entre 3 y 13 caracteres alfanuméricos (tiene ${strVal.length}).`
+        }
+        return undefined
+      }
       if (!/^\d+$/.test(strVal)) return 'Solo se permiten números.'
       if (strVal.length !== 10) {
         return `Debe contener exactamente 10 dígitos numéricos (tiene ${strVal.length}).`
@@ -154,7 +188,8 @@ export const validatePersonaField = (
 //valida todos los campos del formulario de registro de usuarios
 export const validateAllPersonaRegister = (
   formData: any,
-  fotoFile?: File | null
+  fotoFile?: File | null,
+  esPasaporte: boolean = false
 ): { isValid: boolean; errors: FormErrors } => {
   const errors: FormErrors = {}
 
@@ -175,7 +210,7 @@ export const validateAllPersonaRegister = (
   ]
 
   fieldsToValidate.forEach((field) => {
-    const error = validatePersonaField(field, formData[field])
+    const error = validatePersonaField(field, formData[field], { esPasaporte })
     if (error) {
       errors[field] = error
     }
@@ -199,7 +234,8 @@ export const validateAllPersonaRegister = (
 export const validateAllPersonaEdit = (
   formData: any,
   fotoFile?: File | null,
-  tieneFotoPrevia: boolean = true
+  tieneFotoPrevia: boolean = true,
+  esPasaporte: boolean = false
 ): { isValid: boolean; errors: FormErrors } => {
   const errors: FormErrors = {}
 
@@ -220,7 +256,7 @@ export const validateAllPersonaEdit = (
   ]
 
   fieldsToValidate.forEach((field) => {
-    const error = validatePersonaField(field, formData[field])
+    const error = validatePersonaField(field, formData[field], { esPasaporte })
     if (error) {
       errors[field] = error
     }

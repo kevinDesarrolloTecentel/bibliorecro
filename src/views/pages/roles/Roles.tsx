@@ -23,6 +23,7 @@ import ModalAccionesPantalla from '@/components/roles/ModalAccionesPantalla'
 import useRoles from '@/hooks/admin-roles/useRoles'
 import usePermisosMatriz from '@/hooks/admin-roles/usePermisosMatriz'
 import { AdminRol } from '@/models/adm/rol.model'
+import { MENU_PATHS } from '@/_nav'
 
 const getClusterStyle = (nombreModulo: string) => {
   const norm = (nombreModulo || '').toLowerCase()
@@ -235,7 +236,7 @@ export const Roles = () => {
                   <tr>
                     <th
                       rowSpan={2}
-                      className="py-3 px-4 text-start fw-bold"
+                      className="py-3 px-4 text-start align-middle fw-bold"
                       style={{
                         width: '240px',
                         minWidth: '240px',
@@ -243,7 +244,9 @@ export const Roles = () => {
                         borderRight: '2px solid var(--cui-border-color)',
                         borderBottom: '2px solid var(--cui-border-color)',
                       }}
-                    />
+                    >
+                      Roles / Permisos
+                    </th>
                     {permisos.catalogo.map((modulo) => {
                       const style = getClusterStyle(modulo.MODULO)
                       return (
@@ -384,6 +387,12 @@ export const Roles = () => {
                             const isLastInModulo = pIdx === modulo.PANTALLAS.length - 1
                             const isNivel1 = nivelRol === 1
                             const isProtegido = isChecked && isNivel1
+                            const isRutaAdmin = String(pantalla.PATH_PERMISO || '')
+                              .trim()
+                              .toLowerCase()
+                              .startsWith(MENU_PATHS.ADMINISTRACION_MENU_PATH)
+                            const isRestringidoPorNivel =
+                              isRutaAdmin && !isChecked && nivelRol !== 1 && nivelRol !== 2
 
                             return (
                               <td
@@ -412,13 +421,24 @@ export const Roles = () => {
                                         confirmButtonColor: '#044c8c',
                                         confirmButtonText: 'Entendido',
                                       })
+                                      return
+                                    }
+                                    if (isRestringidoPorNivel) {
+                                      e.stopPropagation()
+                                      Swal.fire({
+                                        icon: 'warning',
+                                        title: 'Permiso restringido',
+                                        text: `Las rutas de Administración solo pueden habilitarse para roles de Nivel 1 y Nivel 2 (${nombreRol} es Nivel ${nivelRol}).`,
+                                        confirmButtonColor: '#044c8c',
+                                        confirmButtonText: 'Entendido',
+                                      })
                                     }
                                   }}
                                 >
                                   <CFormCheck
                                     id={`perm-${rolId}-${pantalla.ID_PERMISO}`}
                                     checked={isChecked}
-                                    disabled={!permisos.canCheckboxPermisos}
+                                    disabled={!permisos.canCheckboxPermisos || isRestringidoPorNivel}
                                     onChange={() => {
                                       if (!permisos.canCheckboxPermisos) {
                                         return
@@ -441,13 +461,18 @@ export const Roles = () => {
                                       )
                                     }}
                                     style={{
-                                      cursor: permisos.canCheckboxPermisos ? 'pointer' : 'not-allowed',
+                                      cursor:
+                                        !permisos.canCheckboxPermisos || isRestringidoPorNivel
+                                          ? 'not-allowed'
+                                          : 'pointer',
                                       transform: 'scale(1.25)',
                                     }}
                                     title={
                                       !permisos.canCheckboxPermisos
                                         ? 'Sin permiso para modificar'
-                                        : isChecked
+                                        : isRestringidoPorNivel
+                                          ? 'Solo disponible para roles de Nivel 1 y Nivel 2'
+                                          : isChecked
                                           ? `Quitar ${pantalla.NOMBRE_PERMISO}`
                                           : `Asignar ${pantalla.NOMBRE_PERMISO}`
                                     }

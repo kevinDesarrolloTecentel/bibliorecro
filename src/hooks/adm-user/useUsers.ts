@@ -10,7 +10,7 @@ import {
   eliminarUsuarioDeLista,
 } from '@/slices/adminSlice'
 import { actualizar, crear, eliminar } from '@/Service/adm/AdminUser'
-import { asignarRolesUsuario, listarUsuariosConRoles } from '@/Service/adm/Rol'
+import { asignarRolesUsuario, listarUsuariosConRoles } from '@/Service/adm/Permisos'
 import { AdminUsuario } from '@/models/adm/user.model'
 import useAuth from '@/hooks/auth/useAuth'
 import { usePermissions, marcarCambioPermisos } from '@/hooks/auth/usePermissions'
@@ -44,7 +44,7 @@ export const useUsers = (options: { fetchAll?: boolean } = { fetchAll: true }) =
 
   // Permisos de sesión
   const { user } = useAuth()
-  const { canDoAction } = usePermissions()
+  const { canDoAction, verificarAccionEnServidor } = usePermissions()
 
   const canCrearUsuario = canDoAction('btn_crear_usuario')
   const canGuardarUsuario = canDoAction('btn_guardar_usuario')
@@ -98,7 +98,7 @@ export const useUsers = (options: { fetchAll?: boolean } = { fetchAll: true }) =
       if (!pass) {
         errors.push('El campo "Contraseña" es obligatorio.')
       } else if (pass.length < 6) {
-        errors.push('La contraseña debe tener al menos 6 caracteres.')
+        errors.push('La contraseña debe tener al menos 14 caracteres.')
       } else if (pass.length > 25) {
         errors.push('La contraseña no puede superar los 25 caracteres.')
       }
@@ -139,6 +139,18 @@ export const useUsers = (options: { fetchAll?: boolean } = { fetchAll: true }) =
     const errors = validateUserData(data, false)
     if (errors.length > 0) {
       showErrorAlert('Campos requeridos o inválidos', errors)
+      return false
+    }
+
+    const tienePermiso = await verificarAccionEnServidor('btn_guardar_usuario')
+    if (!tienePermiso) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Acceso Denegado',
+        text: 'No tienes permisos para registrar un nuevo usuario.',
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Entendido',
+      })
       return false
     }
 
@@ -207,6 +219,18 @@ export const useUsers = (options: { fetchAll?: boolean } = { fetchAll: true }) =
     const errors = validateUserData(data, true)
     if (errors.length > 0) {
       showErrorAlert('Campos requeridos o inválidos', errors)
+      return false
+    }
+
+    const tienePermiso = await verificarAccionEnServidor('btn_actualizar_usuario')
+    if (!tienePermiso) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Acceso Denegado',
+        text: 'No tienes permisos para actualizar este usuario.',
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Entendido',
+      })
       return false
     }
 
@@ -293,6 +317,18 @@ export const useUsers = (options: { fetchAll?: boolean } = { fetchAll: true }) =
 
     if (!result.isConfirmed) return false
 
+    const tienePermiso = await verificarAccionEnServidor('btn_eliminar_usuario')
+    if (!tienePermiso) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Acceso Denegado',
+        text: 'No tienes permisos para eliminar usuarios.',
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Entendido',
+      })
+      return false
+    }
+
     try {
       setGuardando(true)
       await eliminar(id)
@@ -365,6 +401,19 @@ export const useUsers = (options: { fetchAll?: boolean } = { fetchAll: true }) =
     })
 
     if (!confirm.isConfirmed) return false
+
+    const codigoAccion = isActivo ? 'btn_inactivar_usuario_adm' : 'btn_activar_usuario_adm'
+    const tienePermiso = await verificarAccionEnServidor(codigoAccion)
+    if (!tienePermiso) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Acceso Denegado',
+        text: `No tienes permisos para ${accion} este usuario.`,
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Entendido',
+      })
+      return false
+    }
 
     try {
       setGuardando(true)

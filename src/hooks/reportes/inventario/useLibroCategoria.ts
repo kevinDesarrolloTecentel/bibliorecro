@@ -1,10 +1,12 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import Swal from 'sweetalert2'
 import { RootState, AppDispatch } from '@/store'
 import { librosPorCategoria } from '@/Service/rco/Libros'
 import { CatLibros } from '@/Service/rco/CatLib'
-import { STORAGE_BASE_URL, descargarArchivo } from '@/utils/imageUtils'
+import { usePaginatedCatalogo } from '@/hooks/rco-libros/usePaginatedCatalogo'
+import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
+import{descargarArchivo} from '@/utils/downloadUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
@@ -13,14 +15,23 @@ import {
   CategoriaOption,
 } from '@/slices/reporteSlice'
 
-export { STORAGE_BASE_URL, descargarArchivo }
+export { VITE_SERVER_URL_REPORT, descargarArchivo }
 export type { LibroInventarioItem, CategoriaOption }
+
+const mapCategoriaOption = (cat: any): CategoriaOption => ({
+  label: cat.NOMBRE_CATEGORIA,
+  value: cat.ID_CATEGORIA,
+})
 
 export const useReporteLibrosCategoria = () => {
   const dispatch = useDispatch<AppDispatch>()
   const reporteState = useSelector((state: RootState) => state.reportes)
 
-  const [categorias, setCategorias] = useState<CategoriaOption[]>([])
+  const {
+    options: categorias,
+    loading: categoriasLoading,
+    pagination: categoriasPagination,
+  } = usePaginatedCatalogo(CatLibros, mapCategoriaOption, true)
   const [selectedValue, setSelectedValue] = useState<CategoriaOption | null>(null)
   const [searchTerm, setSearchTerm] = useState<string>('')
   const [libros, setLibros] = useState<LibroInventarioItem[]>([])
@@ -31,27 +42,6 @@ export const useReporteLibrosCategoria = () => {
   const { canDoAction, verificarAccionEnServidor } = usePermissions()
   const canGenerarLibrosCategoria = canDoAction('btn_generar_libros_categoria')
   const canDescargarLibrosCategoria = canDoAction('btn_descargar_libros_categoria')
-
-  useEffect(() => {
-    const fetchCategorias = async () => {
-      try {
-        const res = await CatLibros()
-        const raw: any[] = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : []
-
-        const optionsData: CategoriaOption[] = raw
-          .filter((cat: any) => cat.ID_CATEGORIA)
-          .map((cat: any) => ({
-            label: cat.NOMBRE_CATEGORIA,
-            value: cat.ID_CATEGORIA,
-          }))
-        setCategorias(optionsData)
-      } catch (error) {
-        console.error('Error al cargar categorías en reporte:', error)
-      }
-    }
-
-    fetchCategorias()
-  }, [])
 
   const handleGetLibrosCategoria = useCallback(async () => {
     if (!canGenerarLibrosCategoria) {
@@ -213,7 +203,7 @@ export const useReporteLibrosCategoria = () => {
 
     const downloadLink = excelLink || reporteState.archivoDescarga
     if (downloadLink) {
-      await descargarArchivo(`${STORAGE_BASE_URL}/libros/${downloadLink}`)
+      await descargarArchivo(`${VITE_SERVER_URL_REPORT}/libros/${downloadLink}`)
     }
   }, [canDescargarLibrosCategoria, excelLink, reporteState.archivoDescarga, verificarAccionEnServidor])
 
@@ -228,6 +218,8 @@ export const useReporteLibrosCategoria = () => {
 
   return {
     categorias,
+    categoriasLoading,
+    categoriasPagination,
     selectedValue,
     setSelectedValue,
     searchTerm,

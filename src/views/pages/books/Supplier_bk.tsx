@@ -127,7 +127,7 @@ const Supplier = () => {
 
             <CCardBody className="p-3">
               <label className="form-label small fw-semibold text-muted">
-                Buscar proveedor por nombre:
+                Buscar proveedor por Nombre:
               </label>
               <CInputGroup className="mb-3">
                 <CInputGroupText className="bg-body">
