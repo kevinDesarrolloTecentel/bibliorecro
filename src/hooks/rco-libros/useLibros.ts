@@ -189,6 +189,7 @@ export const useLibro = () => {
       const q = busqueda.trim()
       if (q === currentSearchRef.current) return
       currentSearchRef.current = q
+      setDetails([])
       setSearchTerm(q)
 
       if (searchDebounceRef.current) {
@@ -219,6 +220,7 @@ export const useLibro = () => {
       }
 
       columnFiltersRef.current = newFilters
+      setDetails([])
       setColumnFilters(newFilters)
       currentPageRef.current = 1
 

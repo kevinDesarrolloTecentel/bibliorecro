@@ -3,7 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import Swal from 'sweetalert2'
 import { RootState } from '@/store'
 import { TabPersona, ClienteItem, Persona } from '@/models/tab/persona.model'
-import { getUserImageUrl } from '@/utils/imageUtils'
+import { DEFAULT_RECREO_IMAGE } from '@/utils/imageUtils'
 import { sanitizarHistorialSanciones } from '@/utils/sancionUtils'
 import { formatFecha, calcularFinUnAnio } from '@/utils/dateUtils'
 import {
@@ -188,8 +188,7 @@ export const mapearPersona = (item: TabPersona | any): ClienteItem => {
   // ESTADO DE LA PERSONA
   const estado: 'Activo' | 'Inactivo' = Number(item.ESTADO_PERSONA) === 1 ? 'Activo' : 'Inactivo'
 
-  const fotoRaw = item.FOTO_PERSONA || item.IMAGEN_PERSONA || ''
-  const fotografia = getUserImageUrl(fotoRaw)
+  const fotografia = DEFAULT_RECREO_IMAGE
 
   return {
     ...item,
@@ -414,6 +413,7 @@ const usePersonas = (autoFetch: boolean = true) => {
           setDetails([])
         } else if (isSearchParamGiven) {
           setFiltros((prev) => ({ ...prev, nombre: search.trim() }))
+          setDetails([])
         }
 
         const targetPage = typeof page === 'number' && page > 0 ? page : paginacionRef.current.current_page || 1
@@ -539,6 +539,7 @@ const usePersonas = (autoFetch: boolean = true) => {
       }
 
       setFiltros((prev) => ({ ...prev, ...nuevosFiltros }))
+      setDetails([])
       fetchPersonas(1, paginacionRegistrados.per_page, undefined, false, nuevosFiltros)
     },
     [fetchPersonas, paginacionRegistrados.per_page],

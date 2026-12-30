@@ -44,6 +44,10 @@ const formatFechaDisplay = (fecha?: string | null): string => {
 const EGModal: React.FC<EGModalProps> = ({ visible, setVisible }) => {
   const [tableKey, setTableKey] = useState<number>(0)
 
+  const itemsPorPagina = 10
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [totalFiltrados, setTotalFiltrados] = useState<number | null>(null)
+
   const {
     generos,
     generoId,
@@ -63,8 +67,17 @@ const EGModal: React.FC<EGModalProps> = ({ visible, setVisible }) => {
     canDescargarUsuariosInscritos,
   } = useReporteUsuariosEdadGenero()
 
+  const totalRegistros = totalFiltrados ?? usuarios.length
+  const totalPaginas = Math.max(1, Math.ceil(totalRegistros / itemsPorPagina))
+  const mostrando =
+    totalRegistros === 0
+      ? 0
+      : Math.min(itemsPorPagina, Math.max(0, totalRegistros - (paginaActual - 1) * itemsPorPagina))
+
   const handleFullReset = () => {
     handleReset()
+    setPaginaActual(1)
+    setTotalFiltrados(null)
     setTableKey((prev: number) => prev + 1)
   }
 
@@ -188,10 +201,10 @@ const EGModal: React.FC<EGModalProps> = ({ visible, setVisible }) => {
       visible={visible}
       onClose={() => {
         if (!isLoading) handleClose()
-       }}
+      }}
       backdrop="static"
     >
-      <CModalHeader closeButton = {!isLoading}>
+      <CModalHeader closeButton={!isLoading}>
         <CModalTitle className="d-flex align-items-center gap-2">
           <span>Usuarios por Rango de Edad y Género</span>
         </CModalTitle>
@@ -306,30 +319,32 @@ const EGModal: React.FC<EGModalProps> = ({ visible, setVisible }) => {
               Información de los Usuarios
             </span>
             <span className="text-body-secondary small">
-              Total recibidos: <strong>{usuarios.length}</strong>
+              Total registrados: <strong>{usuarios.length}</strong>
             </span>
           </CCardHeader>
           <CCardBody className="p-3">
             <CSmartTable
               key={tableKey}
-              activePage={1}
-              clickableRows
+              activePage={paginaActual}
+              itemsPerPage={itemsPorPagina}
+              onActivePageChange={(page) => setPaginaActual(page)}
+              onFilteredItemsChange={(items) => setTotalFiltrados(items.length)}
               columns={columns}
               columnSorter
               items={tableItems}
-              itemsPerPage={60}
               loading={isLoading}
               pagination
+              paginationProps={{ align: 'end', className: 'mt-3 mb-4' } as any}
               tableFilter={haBuscado && !isLoading && usuarios.length > 0}
-              tableFilterLabel="Buscar:"
+              tableFilterLabel="Filter:"
               tableFilterPlaceholder="Buscar en la tabla..."
               cleaner
               noItemsLabel={
                 isLoading
                   ? 'Cargando usuarios...'
                   : haBuscado
-                  ? 'No se encontraron usuarios registrados con los filtros seleccionados'
-                  : 'Seleccione un Rango de Edad y el Género para la consulta'
+                    ? 'No se encontraron usuarios registrados con los filtros seleccionados'
+                    : 'Seleccione un Rango de Edad y el Género para la consulta'
               }
               scopedColumns={{
                 nombres: (item: any) => (
@@ -408,8 +423,8 @@ const EGModal: React.FC<EGModalProps> = ({ visible, setVisible }) => {
                     <td>
                       <span
                         className={`badge font-monospace ${esActiva
-                            ? 'bg-success-subtle text-success border border-success-subtle'
-                            : 'bg-danger-subtle text-danger border border-danger-subtle'
+                          ? 'bg-success-subtle text-success border border-success-subtle'
+                          : 'bg-danger-subtle text-danger border border-danger-subtle'
                           }`}
                       >
                         {item.estadoInscripcion}
@@ -433,7 +448,8 @@ const EGModal: React.FC<EGModalProps> = ({ visible, setVisible }) => {
       </CModalBody>
       <CModalFooter className="d-flex justify-content-between align-items-center">
         <div className="text-body-secondary small">
-          Mostrando <strong>{usuarios.length}</strong> registro(s)
+          Mostrando {mostrando} de {totalRegistros} registro(s) (Página{' '}
+          {paginaActual} de {totalPaginas})
         </div>
         <div className="d-flex gap-2">
           <CButton

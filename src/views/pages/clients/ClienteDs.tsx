@@ -5,6 +5,7 @@ import {
   CCard,
   CCardBody,
   CCardHeader,
+  CCardFooter,
   CCol,
   CCollapse,
   CRow,
@@ -193,7 +194,7 @@ const ClienteDs = () => {
             <span>Listado de Usuarios Registrados</span>
           </span>
           <span className="text-body-secondary small">
-            Total usuarios registrados: <strong>{personaState.totalRegistros}</strong>
+            Total registrados: <strong>{personaState.totalRegistros}</strong>
           </span>
         </CCardHeader>
         <CCardBody className="p-0">
@@ -276,7 +277,15 @@ const ClienteDs = () => {
                     <div className="user-details-content p-3 p-md-4 bg-body-tertiary border-top border-bottom rounded-bottom">
                       <CRow className="g-3">
                         <CCol xs={12} md={4} lg={3} className="d-flex flex-column align-items-center justify-content-center font-monospace text-center border-end-md pb-3 pb-md-0">
-                          <ClienteAvatar key={`${item.ID_PERSONA}_${item.fotografia || 'no_foto'}`} src={item.fotografia} nombre={item.NOMBRE_PERSONA} apellido={item.APELLIDO_PERSONA} />
+                          <ClienteAvatar
+                            key={`${item.ID_PERSONA}_${item.fotografia || 'no_foto'}`}
+                            idPersona={item.ID_PERSONA}
+                            version={item.FOTO_PERSONA}
+                            enabled={isVisible}
+                            src={item.fotografia}
+                            nombre={item.NOMBRE_PERSONA}
+                            apellido={item.APELLIDO_PERSONA}
+                          />
                           <h5 className="fw-bold mb-0 text-body">
                             {item.NOMBRE_PERSONA} {item.APELLIDO_PERSONA}
                           </h5>
@@ -459,7 +468,7 @@ const ClienteDs = () => {
                                             shape="rounded-pill"
                                             className="px-2 py-1 text-dark"
                                           >
-                                            {item.otras_sanciones.length} {item.otras_sanciones.length === 1 ? 'otra sanción' : 'otras sanciones'}
+                                            {item.otras_sanciones.length} {item.otras_sanciones.length === 1 ? 'sanción' : 'sanciones'}
                                           </CBadge>
                                         </div>
 
@@ -471,7 +480,6 @@ const ClienteDs = () => {
                                             >
                                               <div className="d-flex align-items-center justify-content-between flex-wrap gap-1">
                                                 <span className="fw-semibold text-danger">
-                                                  <CIcon icon={cilWarning} className="me-1" />
                                                   Sanción #{idx + 2}
                                                 </span>
                                                 <span className="badge bg-body border text-muted">
@@ -624,28 +632,31 @@ const ClienteDs = () => {
               responsive: true,
               striped: true,
               hover: true,
+              className: 'mb-0'
             }}
             tableBodyProps={{
               className: 'align-middle',
             }}
           />
         </CCardBody>
+        <CCardFooter className="bg-transparent border-top py-3">
+          <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 px-1">
+            <span className="text-muted small">
+              Mostrando {items.length} de {personaState.totalRegistros} usuarios (Página {personaState.paginaActual} de {personaState.totalPaginas})
+            </span>
+            <CSmartPagination
+              activePage={personaState.paginaActual}
+              pages={personaState.totalPaginas}
+              onActivePageChange={(nuevaPagina: number) => {
+                if (nuevaPagina && nuevaPagina !== personaState.paginaActual) {
+                  personaState.fetchPersonas(nuevaPagina)
+                }
+              }}
+            />
+          </div>
+        </CCardFooter>
       </CCard>
 
-      <div className="d-flex justify-content-between align-items-center mt-3 flex-wrap gap-2 px-1">
-        <span className="text-muted small">
-          Mostrando {items.length} de {personaState.totalRegistros} usuarios (Página {personaState.paginaActual} de {personaState.totalPaginas})
-        </span>
-        <CSmartPagination
-          activePage={personaState.paginaActual}
-          pages={personaState.totalPaginas}
-          onActivePageChange={(nuevaPagina: number) => {
-            if (nuevaPagina && nuevaPagina !== personaState.paginaActual) {
-              personaState.fetchPersonas(nuevaPagina)
-            }
-          }}
-        />
-      </div>
     </div>
   )
 }

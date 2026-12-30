@@ -1,24 +1,19 @@
 import { useState, useCallback } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch } from 'react-redux'
 import Swal from 'sweetalert2'
-import { RootState, AppDispatch } from '@/store'
-import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
-import{descargarArchivo} from '@/utils/downloadUtils'
-import { librosBaja } from '@/Service/rco/Libros'
+import { AppDispatch } from '@/store'
+import{descargarReporteDesdeApi, extraerRutaExcel} from '@/utils/downloadUtils'
+import { DescargarReporteExcelLibros, librosBaja } from '@/Service/rco/Libros'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
-  limpiarReporte,
   LibroInventarioItem,
 } from '@/slices/reporteSlice'
 
-export { VITE_SERVER_URL_REPORT, descargarArchivo }
 export type { LibroInventarioItem }
 
 export const useReporteLibrosBaja = () => {
   const dispatch = useDispatch<AppDispatch>()
-  const reporteState = useSelector((state: RootState) => state.reportes)
-
   const [anoBaja, setAnoBaja] = useState<string>('')
   const [libros, setLibros] = useState<LibroInventarioItem[]>([])
   const [excelLink, setExcelLink] = useState<string | null>(null)
@@ -69,7 +64,6 @@ export const useReporteLibrosBaja = () => {
 
     setLibros([])
     setExcelLink(null)
-    dispatch(limpiarReporte())
 
     try {
       const params = {
@@ -107,7 +101,7 @@ export const useReporteLibrosBaja = () => {
             Number(b.ESTADO_LIBRO || 0) - Number(a.ESTADO_LIBRO || 0),
         )
 
-      const rutaExcel: string | null = data?.excel?.nombre || data?.excel_path || null
+      const rutaExcel: string | null = extraerRutaExcel(data)
 
       setLibros(librosFiltrados)
       setExcelLink(rutaExcel)
@@ -118,7 +112,7 @@ export const useReporteLibrosBaja = () => {
           tipoReporte: 'libros_baja',
           archivoDescarga: rutaExcel,
           total: librosFiltrados.length,
-          filtros: { anoBaja: anoBaja.trim() },
+          filtros: { anoBaja },
         }),
       )
 
@@ -136,7 +130,6 @@ export const useReporteLibrosBaja = () => {
       console.error('Error al obtener libros dados de baja', error)
       setLibros([])
       setExcelLink(null)
-      dispatch(limpiarReporte())
       const respData = error?.response?.data
       const errStr = typeof respData === 'string' ? respData : JSON.stringify(respData || '')
       const errorMsg = error?.response?.data?.message || error?.message || ''
@@ -169,7 +162,7 @@ export const useReporteLibrosBaja = () => {
     } finally {
       setIsLoading(false)
     }
-  }, [canGenerarLibrosBaja, anoBaja, verificarAccionEnServidor, dispatch])
+  }, [canGenerarLibrosBaja, anoBaja, verificarAccionEnServidor])
 
   const handleDescargarExcel = useCallback(async () => {
     if (!canDescargarLibrosBaja) {
@@ -195,19 +188,18 @@ export const useReporteLibrosBaja = () => {
       return
     }
 
-    const downloadLink = excelLink || reporteState.archivoDescarga
-    if (downloadLink) {
-      await descargarArchivo(`${VITE_SERVER_URL_REPORT}/libros/${downloadLink}`)
+    if (excelLink){
+      await descargarReporteDesdeApi(DescargarReporteExcelLibros, excelLink)
     }
-  }, [canDescargarLibrosBaja, excelLink, reporteState.archivoDescarga, verificarAccionEnServidor])
+
+  }, [canDescargarLibrosBaja, excelLink, verificarAccionEnServidor])
 
   const handleReset = useCallback(() => {
     setAnoBaja('')
     setLibros([])
     setExcelLink(null)
     setHaBuscado(false)
-    dispatch(limpiarReporte())
-  }, [dispatch])
+  }, [])
 
   return {
     anoBaja,

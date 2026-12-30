@@ -33,6 +33,7 @@ import {
     CSpinner
 } from "@coreui/react-pro"
 import { aFechaLocal } from "@/utils/dateUtils"
+import { isTipoPasaporte } from "@/utils/validations"
 
 interface ModalRegisterProps extends UsePersonaRegisterProps { }
 
@@ -56,6 +57,8 @@ const Modal_Register = (props: ModalRegisterProps) => {
         canGuardar,
         datePickerKey,
     } = usePersonaRegister(props)
+
+    const esPasaporte = isTipoPasaporte(formData.ID_TIPOIDENTIFICACION, tiposIdentificacion)
 
     return (
         <CModal
@@ -118,43 +121,15 @@ const Modal_Register = (props: ModalRegisterProps) => {
                             </CInputGroupText>
                             <CFormInput
                                 type="text"
-                                inputMode={
-                                    tiposIdentificacion
-                                        .find((t) => String(t.ID_TIPOIDENTIFICACION) === String(formData.ID_TIPOIDENTIFICACION))
-                                        ?.NOMBRE_TIPOIDENTIFICACION?.toLowerCase()
-                                        .includes('pasaporte')
-                                        ? 'text'
-                                        : 'numeric'
-                                }
-                                maxLength={
-                                    tiposIdentificacion
-                                        .find((t) => String(t.ID_TIPOIDENTIFICACION) === String(formData.ID_TIPOIDENTIFICACION))
-                                        ?.NOMBRE_TIPOIDENTIFICACION?.toLowerCase()
-                                        .includes('pasaporte')
-                                        ? 13
-                                        : 10
-                                }
+                                inputMode={esPasaporte ? 'text' : 'numeric'}
+                                maxLength={esPasaporte ? 13 : 10}
                                 name="IDENTIFICACION_PERSONA"
-                                placeholder={
-                                    tiposIdentificacion
-                                        .find((t) => String(t.ID_TIPOIDENTIFICACION) === String(formData.ID_TIPOIDENTIFICACION))
-                                        ?.NOMBRE_TIPOIDENTIFICACION?.toLowerCase()
-                                        .includes('pasaporte')
-                                        ? 'Ej: AB123456'
-                                        : 'Ej: 1725608090'
-                                }
+                                placeholder={esPasaporte ? 'Ej: AB123456' : 'Ej: 1725608090'}
                                 value={formData.IDENTIFICACION_PERSONA || ''}
                                 onChange={handleChange}
                                 onBlur={() => handleBlur('IDENTIFICACION_PERSONA')}
                                 invalid={!!errors.IDENTIFICACION_PERSONA}
-                                style={
-                                    tiposIdentificacion
-                                        .find((t) => String(t.ID_TIPOIDENTIFICACION) === String(formData.ID_TIPOIDENTIFICACION))
-                                        ?.NOMBRE_TIPOIDENTIFICACION?.toLowerCase()
-                                        .includes('pasaporte')
-                                        ? { textTransform: 'uppercase' }
-                                        : undefined
-                                }
+                                style={esPasaporte ? { textTransform: 'uppercase' } : undefined}
                             />
                         </CInputGroup>
                         {errors.IDENTIFICACION_PERSONA && (

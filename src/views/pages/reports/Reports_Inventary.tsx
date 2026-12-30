@@ -33,7 +33,7 @@ const RP_inv: React.FC = () => {
       color: '#044c8c',
       bgLight: 'rgba(4, 76, 140, 0.12)',
       description:
-        'Catálogo maestro y existencias de todos los libros registrados en el sistema bibliotecario.',
+        'Personaliza tu consulta generando el listado general de libros registrados en el inventario del sistema.',
       onOpen: () => setVisibleSistema(true),
     },
     {
@@ -45,7 +45,7 @@ const RP_inv: React.FC = () => {
       color: '#FE9A37',
       bgLight: 'rgba(254, 154, 55, 0.12)',
       description:
-        'Distribución y clasificación temática del fondo bibliográfico organizado por categorías y materias.',
+        'Personaliza tu análisis seleccionando una categoría para consultar los libros pertenecientes a esa clasificación.',
       onOpen: () => setVisibleCategoria(true),
     },
     {
@@ -57,65 +57,13 @@ const RP_inv: React.FC = () => {
       color: '#e11d48',
       bgLight: 'rgba(225, 29, 72, 0.12)',
       description:
-        'Registro de ejemplares desincorporados del inventario por deterioro, extravío o baja administrativa.',
+        'Personaliza tu análisis ingresando el año para consultar los libros dados de baja del inventario.',
       onOpen: () => setVisibleBaja(true),
     },
   ]
 
   return (
     <div className="pb-4">
-      {/* Estilos encapsulados para las tarjetas y microinteracciones */}
-      <style>{`
-        .report-card-premium {
-          position: relative;
-          overflow: hidden;
-          border-radius: 16px;
-          transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-                      box-shadow 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-                      border-color 0.28s ease;
-          background: var(--cui-card-bg, #ffffff);
-          border: 1px solid rgba(0, 0, 0, 0.07);
-        }
-        .report-card-premium:hover {
-          transform: translateY(-6px);
-          box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.12), 0 4px 8px -2px rgba(0, 0, 0, 0.04);
-          border-color: rgba(0, 0, 0, 0.15);
-        }
-        .report-accent-bar {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          height: 4px;
-          transition: height 0.25s ease, opacity 0.25s ease;
-        }
-        .report-card-premium:hover .report-accent-bar {
-          height: 6px;
-        }
-        .report-icon-container {
-          width: 52px;
-          height: 52px;
-          border-radius: 14px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: transform 0.25s ease;
-        }
-        .report-card-premium:hover .report-icon-container {
-          transform: scale(1.08);
-        }
-        .report-btn-action {
-          transition: all 0.2s ease;
-          font-weight: 600;
-          border-radius: 10px;
-        }
-        .report-btn-action:hover .report-arrow-icon {
-          transform: translateX(4px);
-        }
-        .report-arrow-icon {
-          transition: transform 0.2s ease;
-        }
-      `}</style>
 
       {/* Encabezado del Módulo */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">

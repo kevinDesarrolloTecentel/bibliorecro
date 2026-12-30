@@ -18,6 +18,7 @@ import { AdminPermisoAccion } from '@/models/adm/permisoAccion.model'
 import { AdminRol } from '@/models/adm/rol.model'
 import { useDetalleAcciones } from '@/hooks/admin-roles/useDetalleAcciones'
 import { ModalDetalleAccion } from './ModalDetalleAccion'
+import { MENU_PATHS } from '@/_nav'
 
 interface ModalAccionesPantallaProps {
   visible: boolean
@@ -29,11 +30,20 @@ interface ModalAccionesPantallaProps {
   isAccionAsignada: (rolId: number, idAccion: number) => boolean
   canModificarAcciones?: boolean
   canVerAccionesPorRol?: boolean
+  canHabilitarTodasAcciones?: boolean
+  canDeshabilitarTodasAcciones?: boolean
   onToggleAccion: (
     rolId: number,
     nombreRol: string,
     accion: AdminPermisoAccion,
     pantalla: AdminPermiso,
+  ) => Promise<void>
+  onToggleTodasAcciones?: (
+    rolId: number,
+    nombreRol: string,
+    acciones: AdminPermisoAccion[],
+    pantalla: AdminPermiso,
+    habilitar: boolean,
   ) => Promise<void>
 }
 
@@ -45,8 +55,11 @@ export const ModalAccionesPantalla: React.FC<ModalAccionesPantallaProps> = ({
   allAcciones = [],
   isAccionAsignada,
   onToggleAccion,
+  onToggleTodasAcciones,
   canModificarAcciones = false,
   canVerAccionesPorRol = false,
+  canHabilitarTodasAcciones = false,
+  canDeshabilitarTodasAcciones = false,
 }) => {
   const [selectedRolId, setSelectedRolId] = useState<number | null>(null)
 
@@ -78,24 +91,42 @@ export const ModalAccionesPantalla: React.FC<ModalAccionesPantallaProps> = ({
   const currentRolNombre = currentRol?.NOMBRE_ROL || ''
   const currentRolNivel = currentRol ? Number(currentRol.NIVEL_ROL) : 1
   const isRolNivel1 = currentRolNivel === 1
+  const esRutaAdmin = String(pantalla?.PATH_PERMISO || '')
+    .trim()
+    .toLowerCase()
+    .startsWith(MENU_PATHS.ADMINISTRACION_MENU_PATH)
+  const isAccionAdminRestringida = esRutaAdmin && currentRolNivel !== 1 && currentRolNivel !== 2
 
-  // Filtrar acciones que pertenecen a la pantalla seleccionada
+  // Filtrar acciones que pertenecen a la pantalla seleccionada y ordenarlas alfabéticamente
   const accionesPantalla = useMemo(() => {
     if (!pantalla) return []
     const filtradas = allAcciones.filter(
       (a) => Number(a.ID_PERMISO) === Number(pantalla.ID_PERMISO),
     )
     const base = filtradas.length > 0 ? filtradas : (pantalla.ACCIONES || [])
-    return base.map((acc) => {
-      const dePantalla = (pantalla.ACCIONES || []).find(
-        (pa) => Number(pa.ID_ACCION) === Number(acc.ID_ACCION),
+    return base
+      .map((acc) => {
+        const dePantalla = (pantalla.ACCIONES || []).find(
+          (pa) => Number(pa.ID_ACCION) === Number(acc.ID_ACCION),
+        )
+        return {
+          ...acc,
+          DESCRIPCION_ACCION: acc.DESCRIPCION_ACCION || dePantalla?.DESCRIPCION_ACCION || '',
+        }
+      })
+      .sort((a, b) =>
+        (a.NOMBRE_ACCION || '').localeCompare(b.NOMBRE_ACCION || '', 'es', {
+          sensitivity: 'base',
+        }),
       )
-      return {
-        ...acc,
-        DESCRIPCION_ACCION: acc.DESCRIPCION_ACCION || dePantalla?.DESCRIPCION_ACCION || '',
-      }
-    })
   }, [allAcciones, pantalla])
+
+  const todasActivas =
+    accionesPantalla.length > 0 &&
+    accionesPantalla.every((a) => isAccionAsignada(currentRolId, Number(a.ID_ACCION)))
+  const algunaActiva = accionesPantalla.some((a) =>
+    isAccionAsignada(currentRolId, Number(a.ID_ACCION)),
+  )
 
   if (!pantalla) return null
 
@@ -128,18 +159,6 @@ export const ModalAccionesPantalla: React.FC<ModalAccionesPantallaProps> = ({
       <CModalBody className="p-4">
         {canVerAccionesPorRol && (
           <div className="mb-4">
-            <style>{`
-              .modal-roles-grid {
-                display: grid;
-                grid-template-columns: repeat(3, minmax(0, 1fr));
-                gap: 0.5rem;
-              }
-              @media (max-width: 576px) {
-                .modal-roles-grid {
-                  grid-template-columns: 1fr;
-                }
-              }
-            `}</style>
             <label className="form-label text-uppercase text-secondary fw-bold small mb-2" style={{ letterSpacing: '0.5px' }}>
               Selecciona el Rol a configurar:
             </label>
@@ -149,7 +168,6 @@ export const ModalAccionesPantalla: React.FC<ModalAccionesPantallaProps> = ({
                 const rNombre = rol.NOMBRE_ROL || ''
                 const rNivel = Number(rol.NIVEL_ROL)
                 const isSelected = rId === selectedRolId
-                // Conteo de acciones activas para este rol en esta pantalla
                 const rActiveCount = accionesPantalla.filter((a) =>
                   isAccionAsignada(rId, Number(a.ID_ACCION)),
                 ).length
@@ -197,10 +215,67 @@ export const ModalAccionesPantalla: React.FC<ModalAccionesPantallaProps> = ({
         )}
 
         <div>
-          <div className="d-flex align-items-center justify-content-between mb-3">
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
             <h6 className="mb-0 fw-bold text-body">
               Acciones
             </h6>
+            {canVerAccionesPorRol &&
+              accionesPantalla.length > 0 &&
+              onToggleTodasAcciones &&
+              (canHabilitarTodasAcciones || canDeshabilitarTodasAcciones) && (
+                <div className="d-flex align-items-center gap-2">
+                  {canHabilitarTodasAcciones && !todasActivas && (
+                    <CButton
+                      color="primary"
+                      variant="outline"
+                      size="sm"
+                      disabled={isAccionAdminRestringida}
+                      onClick={() =>
+                        onToggleTodasAcciones(
+                          currentRolId,
+                          currentRolNombre,
+                          accionesPantalla,
+                          pantalla,
+                          true,
+                        )
+                      }
+                      title={
+                        isAccionAdminRestringida
+                          ? `Restringido a roles Nivel 1 y Nivel 2`
+                          : `Habilitar todas las acciones para ${currentRolNombre}`
+                      }
+                    >
+                      Habilitar todas
+                    </CButton>
+                  )}
+                  {canDeshabilitarTodasAcciones && algunaActiva && (
+                    <CButton
+                      color="danger"
+                      variant="outline"
+                      size="sm"
+                      disabled={isRolNivel1 || isAccionAdminRestringida}
+                      onClick={() =>
+                        onToggleTodasAcciones(
+                          currentRolId,
+                          currentRolNombre,
+                          accionesPantalla,
+                          pantalla,
+                          false,
+                        )
+                      }
+                      title={
+                        isRolNivel1
+                          ? `No se pueden deshabilitar acciones para ${currentRolNombre}`
+                          : isAccionAdminRestringida
+                            ? `Restringido a roles Nivel 1 y Nivel 2`
+                            : `Deshabilitar todas las acciones para ${currentRolNombre}`
+                      }
+                    >
+                      Deshabilitar todas
+                    </CButton>
+                  )}
+                </div>
+              )}
           </div>
 
           <AnimatePresence mode="wait">
@@ -305,6 +380,16 @@ export const ModalAccionesPantalla: React.FC<ModalAccionesPantallaProps> = ({
                             if (!canModificarAcciones) {
                               return
                             }
+                            if (isAccionAdminRestringida) {
+                              Swal.fire({
+                                icon: 'warning',
+                                title: 'Permiso restringido',
+                                text: `Las acciones de Administración solo pueden modificarse para roles de Nivel 1 y Nivel 2 (${currentRolNombre} es Nivel ${currentRolNivel}).`,
+                                confirmButtonColor: '#044c8c',
+                                confirmButtonText: 'Entendido',
+                              })
+                              return
+                            }
                             if (isActiva && isRolNivel1) {
                               Swal.fire({
                                 icon: 'warning',
@@ -317,16 +402,19 @@ export const ModalAccionesPantalla: React.FC<ModalAccionesPantallaProps> = ({
                             }
                           }}
                           style={{
-                            cursor: !canModificarAcciones ? 'not-allowed' : 'pointer',
+                            cursor:
+                              !canModificarAcciones || isAccionAdminRestringida
+                                ? 'not-allowed'
+                                : 'pointer',
                           }}
                         >
                           <CFormSwitch
                             id={`switch-accion-${currentRolId}-${accionId}`}
                             checked={isActiva}
                             size="lg"
-                            disabled={!canModificarAcciones}
+                            disabled={!canModificarAcciones || isAccionAdminRestringida}
                             onChange={() => {
-                              if (!canModificarAcciones) return
+                              if (!canModificarAcciones || isAccionAdminRestringida) return
                               if (isActiva && isRolNivel1) {
                                 Swal.fire({
                                   icon: 'warning',
@@ -340,15 +428,20 @@ export const ModalAccionesPantalla: React.FC<ModalAccionesPantallaProps> = ({
                               onToggleAccion(currentRolId, currentRolNombre, accion, pantalla)
                             }}
                             style={{
-                              cursor: !canModificarAcciones ? 'not-allowed' : 'pointer',
+                              cursor:
+                                !canModificarAcciones || isAccionAdminRestringida
+                                  ? 'not-allowed'
+                                  : 'pointer',
                               transform: 'scale(1.2)',
                             }}
                             title={
                               !canModificarAcciones
                                 ? 'Solo lectura: no tienes permiso para modificar acciones'
-                                : isActiva
-                                  ? `Deshabilitar ${accion.NOMBRE_ACCION}`
-                                  : `Habilitar ${accion.NOMBRE_ACCION}`
+                                : isAccionAdminRestringida
+                                  ? `Restringido: solo roles de Nivel 1 y Nivel 2 pueden tener acciones de Administración (${currentRolNombre} es Nivel ${currentRolNivel})`
+                                  : isActiva
+                                    ? `Deshabilitar ${accion.NOMBRE_ACCION}`
+                                    : `Habilitar ${accion.NOMBRE_ACCION}`
                             }
                           />
                         </div>

@@ -1,20 +1,16 @@
-import React from 'react'
+import React, { useMemo, useState } from 'react'
 import {
-  CBadge,
   CButton,
   CCard,
   CCardBody,
+  CCardFooter,
   CCardHeader,
-  CCol,
-  CFormInput,
-  CInputGroup,
-  CInputGroupText,
-  CRow,
+  CCollapse,
   CSmartPagination,
-  CSpinner,
+  CSmartTable,
 } from '@coreui/react-pro'
 import CIcon from '@coreui/icons-react'
-import { cilCheckCircle, cilInfo, cilPencil, cilPlus, cilSearch, cilSync, cilTrash, cilUser, cilX } from '@coreui/icons'
+import { cilPencil, cilPlus, cilSync, cilTrash, cilUser } from '@coreui/icons'
 import useAutor from '@/hooks/rco-libros/useAutor'
 import ModalAt from '@/components/details_bk/author'
 
@@ -24,8 +20,6 @@ const Author: React.FC = () => {
     handleOpen,
     handleRecargar,
     autoresFiltrados,
-    busquedaAutor,
-    listaAutores,
     handleEliminarAutor,
     loadingAutores,
     setBusquedaAutor,
@@ -42,6 +36,13 @@ const Author: React.FC = () => {
     canVerInfoAutor,
   } = autorHook
 
+  const [tableKey, setTableKey] = useState(0)
+
+  const handleRefresh = () => {
+    setTableKey((prev) => prev + 1)
+    handleRecargar()
+  }
+
   const handleToggleSelect = (autor: any) => {
     if (!canVerInfoAutor) return
 
@@ -53,8 +54,20 @@ const Author: React.FC = () => {
       setAutorSeleccionado(autor)
     }
   }
+
+  const columns = useMemo(
+    () => [
+      {
+        key: 'NOMBRE_AUTOR',
+        label: 'Nombre del Autor',
+        _style: { width: '100%' },
+      },
+    ],
+    [],
+  )
+
   return (
-    <>
+    <div className="pb-4 mx-auto" style={{ maxWidth: '820px' }}>
       <ModalAt autorState={autorHook} />
       <div className="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
         <div>
@@ -73,7 +86,7 @@ const Author: React.FC = () => {
             size="sm"
             disabled={loadingAutores}
             className="d-flex align-items-center gap-1 shadow-sm"
-            onClick={() => handleRecargar()}
+            onClick={handleRefresh}
             title="Refrescar lista y reiniciar filtros"
           >
             <CIcon icon={cilSync} className={`me-1 ${loadingAutores ? 'rotate-animation' : ''}`} />
@@ -94,300 +107,113 @@ const Author: React.FC = () => {
         </div>
       </div>
 
-      <CRow className="g-4">
-        <CCol xs={12} lg={7}>
-          <CCard className="h-100 border shadow-sm">
-            <CCardHeader className="bg-body d-flex align-items-center justify-content-between py-2 border-bottom">
-              <div className="d-flex align-items-center gap-2 fw-semibold text-body">
-                <CIcon icon={cilUser} style={{ color: '#0a9b05ff' }} />
-                <span>Catálogo de Autores</span>
-              </div>
-              <div className="d-flex align-items-center gap-2">
-                {busquedaAutor && (
-                  <CBadge color="info" shape="rounded-pill">
-                    {totalFiltrados} encontrados
-                  </CBadge>
-                )}
-                <CBadge color="primary" shape="rounded-pill">
-                  {totalAutores} Registrados
-                </CBadge>
-              </div>
-            </CCardHeader>
+      <CCard className="shadow-sm border-0">
+        <CCardHeader className="bg-transparent py-3 d-flex justify-content-between align-items-center">
+          <span className="fw-semibold text-uppercase small d-inline-flex align-items-center gap-2">
+            <CIcon icon={cilUser} style={{ color: '#0a9b05ff' }} />
+            <span>Listado de Autores</span>
+          </span>
+          <span className="text-body-secondary small">
+            Total autores: <strong>{totalAutores}</strong>
+          </span>
+        </CCardHeader>
 
-            <CCardBody className="p-3">
-              <label className="form-label small fw-semibold text-muted">
-                Buscar autor por Nombre:
-              </label>
-              <CInputGroup className="mb-3">
-                <CInputGroupText className="bg-body border">
-                  <CIcon icon={cilSearch} className="text-muted" />
-                </CInputGroupText>
-                <CFormInput
-                  type="text"
-                  placeholder="Ej: Gabriel García Márquez, Poe, 1..."
-                  value={busquedaAutor}
-                  onChange={(e) => setBusquedaAutor(e.target.value)}
-                />
-                {busquedaAutor && (
-                  <CButton
-                    type="button"
-                    color="light"
-                    variant="outline"
-                    onClick={() => setBusquedaAutor('')}
-                    title="Limpiar búsqueda"
-                  >
-                    <CIcon icon={cilX} />
-                  </CButton>
-                )}
-              </CInputGroup>
+        <CCardBody className="p-0">
+          <CSmartTable
+            key={tableKey}
+            clickableRows={canVerInfoAutor}
+            columns={columns}
+            columnSorter
+            cleaner
+            loading={loadingAutores}
+            items={autoresFiltrados as any[]}
+            itemsPerPage={10}
+            tableFilter={{ external: true }}
+            tableFilterLabel="Filter:"
+            tableFilterPlaceholder="Buscar por nombre de autor..."
+            onTableFilterChange={(q) => setBusquedaAutor(q || '')}
+            onRowClick={(item: any) => {
+              if (canVerInfoAutor) handleToggleSelect(item)
+            }}
+            noItemsLabel={
+              loadingAutores
+                ? 'Cargando autores...'
+                : 'No se encontraron autores en el catálogo'
+            }
+            tableProps={{
+              responsive: true,
+              striped: true,
+              hover: true,
+              className: 'mb-0',
+            }}
+            tableBodyProps={{
+              className: 'align-middle',
+            }}
+            scopedColumns={{
+              NOMBRE_AUTOR: (item: any) => (
+                <td>
+                  <span className="text-body font-monospace">
+                    {item.NOMBRE_AUTOR}
+                  </span>
+                </td>
+              ),
+              details: (item: any) => {
+                if (!canVerInfoAutor) return null
+                const targetId = String(item?.ID_AUTOR ?? item?.id ?? '')
+                const selectedId = String(
+                  autorSeleccionado?.ID_AUTOR ?? autorSeleccionado?.id ?? '',
+                )
+                const isVisible = Boolean(targetId && selectedId === targetId)
 
-              <div
-                className="border rounded p-2 overflow-auto"
-                style={{ maxHeight: '520px', minHeight: '360px' }}
-              >
-                {loadingAutores ? (
-                  <div className="text-center py-5">
-                    <CSpinner size="sm" color="success" />
-                    <span className="ms-2 small text-muted">Cargando autores...</span>
-                  </div>
-                ) : listaAutores.length === 0 ? (
-                  <div className="text-center text-muted py-5 small">
-                    {busquedaAutor ? (
-                      <>
-                        <p className="mb-2">
-                          No se encontraron autores coincidentes con &quot;{busquedaAutor}&quot;.
-                        </p>
+                return (
+                  <CCollapse visible={isVisible} className="user-details-collapse">
+                    <div className="user-details-content px-3 py-2 bg-body-tertiary border-top border-bottom rounded-bottom d-flex flex-wrap justify-content-end gap-2">
+                      {canEditarAutor && (
                         <CButton
-                          color="secondary"
-                          variant="ghost"
+                          color="success"
+                          variant="outline"
                           size="sm"
-                          onClick={() => setBusquedaAutor('')}
+                          className="d-flex align-items-center gap-1 hover:text-white shadow-sm"
+                          onClick={() => handleOpen(item)}
                         >
-                          Limpiar búsqueda
+                          <CIcon icon={cilPencil} size="sm" />
+                          <span>Editar</span>
                         </CButton>
-                      </>
-                    ) : (
-                      <>
-                        <div className="mb-2">
-                          <CIcon icon={cilUser} size="xxl" className="opacity-25" />
-                        </div>
-                        <p className="mb-3">No hay autores registrados en el catálogo.</p>
-                        {canCrearAutor && (
-                          <CButton
-                            color="success"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleOpen()}
-                          >
-                            <CIcon icon={cilPlus} className="me-1" />
-                            Registrar primer autor
-                          </CButton>
-                        )}
-                      </>
-                    )}
-                  </div>
-                ) : (
-                  <div className="d-flex flex-column gap-2">
-                    {autoresFiltrados.map((autor) => {
-                      const id = autor.ID_AUTOR ?? autor.id
-                      const isSelected =
-                        String(autorSeleccionado?.ID_AUTOR ?? autorSeleccionado?.id ?? '') ===
-                        String(id)
-
-                      return (
-                        <div
-                          key={id}
-                          onClick={() => handleToggleSelect(autor)}
-                          className={`p-3 rounded border d-flex align-items-center justify-content-between transition-all ${isSelected
-                            ? 'border-success bg-success bg-opacity-10 shadow-sm'
-                            : 'bg-body'
-                            }`}
-                          style={{
-                            cursor: canVerInfoAutor ? 'pointer' : 'default',
-                            borderColor: isSelected ? '#198754' : '#dee2e6',
-                            transition: 'all 0.2s ease',
-                          }}
-                          onMouseEnter={(e) => {
-                            if (canVerInfoAutor && !isSelected) e.currentTarget.style.borderColor = '#198754'
-                          }}
-                          onMouseLeave={(e) => {
-                            if (canVerInfoAutor && !isSelected) e.currentTarget.style.borderColor = '#dee2e6'
-                          }}
+                      )}
+                      {canEliminarAutor && (
+                        <CButton
+                          color="danger"
+                          variant="outline"
+                          size="sm"
+                          className="d-flex align-items-center gap-1 hover:text-white shadow-sm"
+                          onClick={() => handleEliminarAutor(item)}
                         >
-                          <div className="d-flex align-items-center gap-3">
-                            <div
-                              className={`rounded-circle p-2 d-flex align-items-center justify-content-center shadow-sm ${isSelected
-                                ? 'bg-success text-white'
-                                : 'bg-success bg-opacity-10 text-success'
-                                }`}
-                              style={{ width: '42px', height: '42px' }}
-                            >
-                              <CIcon icon={cilUser} size="lg" />
-                            </div>
-                            <div>
-                              <div className="font-monospace fw-semibold text-body">
-                                {autor.NOMBRE_AUTOR}
-                              </div>
-                              <div className="d-flex align-items-center gap-2 mt-1">
-                              </div>
-                            </div>
-                          </div>
-
-                          {isSelected && (
-                            <CBadge
-                              color="success"
-                              shape="rounded-pill"
-                              className="px-3 py-2 shadow-sm text-white"
-                            >
-                              Seleccionado ✕
-                            </CBadge>
-                          )}
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-
-              <div className="d-flex flex-wrap justify-content-between align-items-center pt-3 mt-2 border-top bg-body">
-                <span className="text-muted small">
-                  Página <strong>{paginaActual}</strong> de <strong>{totalPaginas}</strong> ({totalFiltrados} autores)
-                </span>
-                <CSmartPagination
-                  size="sm"
-                  activePage={paginaActual}
-                  pages={totalPaginas}
-                  onActivePageChange={handlePageChange}
-                />
-              </div>
-            </CCardBody>
-          </CCard>
-        </CCol>
-        <CCol xs={12} lg={5}>
-          <CCard className="h-100 border shadow-sm">
-            <CCardHeader className="bg-body d-flex align-items-center justify-content-between py-2 border-bottom">
-              <div className="d-flex align-items-center gap-2 fw-semibold text-body">
-                <CIcon icon={cilInfo} size="lg" style={{ color: '#0a9b05ff' }} />
-                <span>Detalle del Autor</span>
-              </div>
-            </CCardHeader>
-
-            <CCardBody className="p-4 d-flex flex-column justify-content-between">
-              {!canVerInfoAutor ? (
-                <div className="text-center py-5 my-auto text-muted">
-                  <div
-                    className="bg-body rounded-circle p-4 d-inline-flex align-items-center justify-content-center mb-3"
-                    style={{ width: '80px', height: '80px' }}
-                  >
-                    <CIcon icon={cilUser} size="xxl" className="text-danger opacity-50" />
-                  </div>
-                  <h6 className="fw-bold text-body mb-1">Información no disponible</h6>
-                  <p className="small text-muted mb-0 px-3">
-                    No cuentas con los permisos necesarios para visualizar la información y las acciones de este autor.
-                  </p>
-                </div>
-              ) : autorSeleccionado ? (
-                <div>
-                  <div className="d-flex align-items-center gap-2 mb-3 text-success">
-                    <CIcon icon={cilCheckCircle} size="lg" />
-                    <span className="fw-bold small text-uppercase">Autor en visualización</span>
-                  </div>
-
-                  <div className="bg-body p-3 rounded border mb-4">
-                    <div className="d-flex align-items-center gap-3 mb-3">
-                      <div
-                        className="bg-success text-white rounded-circle p-3 d-flex align-items-center justify-content-center shadow-sm"
-                        style={{ width: '56px', height: '56px' }}
-                      >
-                        <CIcon icon={cilUser} size="xl" />
-                      </div>
-                      <div>
-                        <h5 className="fw-bold text-body mb-1">{autorSeleccionado.NOMBRE_AUTOR}</h5>
-                      </div>
+                          <CIcon icon={cilTrash} size="sm" />
+                          <span>Eliminar</span>
+                        </CButton>
+                      )}
                     </div>
+                  </CCollapse>
+                )
+              },
+            }}
+          />
+        </CCardBody>
 
-                    <div className="d-flex flex-column gap-2 pt-2 border-top">
-                      <div className="d-flex justify-content-between py-2">
-                        <span className="text-muted small badge bg-body rounded-pill border">
-                          Nombre:
-                        </span>
-                        <span className="fw-semibold small text-body font-monospace">
-                          {autorSeleccionado.NOMBRE_AUTOR}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="d-flex flex-wrap gap-2 justify-content-end align-items-center mt-3 pt-2 border-top">
-                    {canEliminarAutor || canEditarAutor ? (
-                      <>
-                        {canEliminarAutor && (
-                          <CButton
-                            color="danger"
-                            size="sm"
-                            variant="outline"
-                            className="d-flex align-items-center gap-2 shadow-sm hover:text-white"
-                            onClick={() => handleEliminarAutor(autorSeleccionado)}
-                          >
-                            <CIcon icon={cilTrash} />
-                            <span>Eliminar Autor</span>
-                          </CButton>
-                        )}
-                        {canEditarAutor && (
-                          <CButton
-                            color="success"
-                            variant="outline"
-                            size="sm"
-                            className="d-flex align-items-center gap-2 shadow-sm hover:text-white"
-                            onClick={() => handleOpen(autorSeleccionado)}
-                          >
-                            <CIcon icon={cilPencil} />
-                            <span>Editar Autor</span>
-                          </CButton>
-                        )}
-                      </>
-                    ) : (
-                      <span className="text-danger small fw-semibold py-1">
-                        No tienes acceso a las acciones de autores.
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ) : (
-                <div className="text-center py-5 my-auto text-muted">
-                  <div
-                    className="bg-body rounded-circle p-4 d-inline-flex align-items-center justify-content-center mb-3"
-                    style={{ width: '80px', height: '80px' }}
-                  >
-                    <CIcon
-                      icon={cilUser}
-                      size="xxl"
-                      className="text-secondary opacity-50"
-                    />
-                  </div>
-                  <h6 className="fw-bold text-body mb-1">Ningún autor seleccionado</h6>
-                  <p className="small text-muted mb-4 px-3">
-                    Selecciona un autor de la lista para consultar sus detalles o modificarlo.
-                  </p>
-                  {canCrearAutor && (
-                    <CButton
-                      color="primary"
-                      variant="outline"
-                      size="sm"
-                      className="d-inline-flex align-items-center gap-1 shadow-sm hover:text-white"
-                      onClick={() => handleOpen()}
-                    >
-                      <CIcon icon={cilPlus} />
-                      <span>Crear Nuevo Autor</span>
-                    </CButton>
-                  )}
-                </div>
-              )}
-            </CCardBody>
-          </CCard>
-        </CCol>
-      </CRow>
-    </>
+        <CCardFooter className="bg-body py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span className="text-muted small">
+            Mostrando {autoresFiltrados.length} de {totalFiltrados} autores (Página{' '}
+            {paginaActual} de {totalPaginas})
+          </span>
+          <CSmartPagination
+            size="sm"
+            activePage={paginaActual}
+            pages={totalPaginas}
+            onActivePageChange={handlePageChange}
+          />
+        </CCardFooter>
+      </CCard>
+    </div>
   )
 }
 

@@ -50,14 +50,15 @@ export const ModalInactivarLibro: React.FC<ModalInactivarLibroProps> = ({
     }
   }, [visible])
 
-  if (!libro) return null
-
-  const idLibro = libro.ID_LIBROS
+  const idLibro = libro?.ID_LIBROS
 
   const trimmedMotivo = motivo.trim()
   const isLengthValid = trimmedMotivo.length >= 5 && trimmedMotivo.length <= 1000
 
   const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setErrorMsg('')
+    if (!libro) return
     e.preventDefault()
     setErrorMsg('')
 

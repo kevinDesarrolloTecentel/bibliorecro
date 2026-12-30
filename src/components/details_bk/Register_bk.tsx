@@ -312,6 +312,7 @@ const Registro_bk: React.FC<RegisterBkProps> = (props) => {
             <CDatePicker
               inputReadOnly
               locale="es-ES"
+              maxDate={new Date()}
               placeholder="Seleccione fecha de edición"
               date={aFechaLocal(formData.FECHAEDICION_LIBROS)}
               onDateChange={(val) =>

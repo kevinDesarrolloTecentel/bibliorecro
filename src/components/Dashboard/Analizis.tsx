@@ -1,21 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react'
 import 'chart.js/auto'
 import { CChartBar } from '@coreui/react-chartjs'
-
-const mesesLabels = [
-  'Enero',
-  'Febrero',
-  'Marzo',
-  'Abril',
-  'Mayo',
-  'Junio',
-  'Julio',
-  'Agosto',
-  'Septiembre',
-  'Octubre',
-  'Noviembre',
-  'Diciembre',
-]
+import { MESES_DEL_ANIO } from '@/hooks/dashboard/useDashboard'
 
 const DEFAULT_NUEVOS = Array(12).fill(0)
 const DEFAULT_RENOVACIONES = Array(12).fill(0)
@@ -23,6 +9,7 @@ const DEFAULT_RENOVACIONES = Array(12).fill(0)
 export interface ChartBarExampleProps {
   nuevos?: number[]
   renovaciones?: number[]
+  meses?: string[]
   loading?: boolean
   selectedYear?: string | number
   selectedMonth?: string
@@ -31,6 +18,7 @@ export interface ChartBarExampleProps {
 export const ChartBarExample: React.FC<ChartBarExampleProps> = ({
   nuevos,
   renovaciones,
+  meses = MESES_DEL_ANIO,
   loading = false,
   selectedYear = new Date().getFullYear().toString(),
   selectedMonth = 'todos',
@@ -39,6 +27,7 @@ export const ChartBarExample: React.FC<ChartBarExampleProps> = ({
 
   const dNuevos = nuevos && nuevos.length === 12 ? nuevos : DEFAULT_NUEVOS
   const dRenovaciones = renovaciones && renovaciones.length === 12 ? renovaciones : DEFAULT_RENOVACIONES
+  const mesesLabels = meses.length === 12 ? meses : MESES_DEL_ANIO
 
   // Filtrado si se selecciona un mes específico
   const isSingleMonth = selectedMonth !== 'todos' && selectedMonth !== ''

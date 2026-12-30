@@ -11,7 +11,7 @@ import useRolesUsuariosMatriz from '@/hooks/admin-roles/useRolesUsuariosMatriz'
 
 export const User = () => {
   const userState = useUsers({ fetchAll: false })
-  const rolesState = useRoles()
+  const rolesState = useRoles({ silentOnForbidden: true })
   const matriz = useRolesUsuariosMatriz(rolesState.roles, rolesState.fetchRoles)
 
   const isLoading = rolesState.loading || matriz.loadingUsuarios
@@ -78,7 +78,6 @@ export const User = () => {
 
       <UserMatrixTable
         userState={userState}
-        rolesState={rolesState}
         matriz={matriz}
       />
     </div>

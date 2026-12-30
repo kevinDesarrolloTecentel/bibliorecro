@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
     CBadge,
     CButton,
@@ -13,6 +14,8 @@ import { cibLibreoffice } from '@coreui/icons'
 
 import { UsuarioItem } from '@/slices/dashboardSlice'
 
+export type TabUsuariosNRT = 'todos' | 'nuevos' | 'renovaciones'
+
 export interface UsuNRTProps {
     usuariosNuevos?: UsuarioItem[]
     usuariosRenovaciones?: UsuarioItem[]
@@ -21,7 +24,7 @@ export interface UsuNRTProps {
     visible?: boolean
     setVisible?: (visible: boolean) => void
     canExportar?: boolean
-    onExportarExcel?: () => void
+    onExportarExcel?: (tab: TabUsuariosNRT) => void
 }
 
 const UsuNRT: React.FC<UsuNRTProps> = ({
@@ -32,6 +35,14 @@ const UsuNRT: React.FC<UsuNRTProps> = ({
     canExportar = true,
     onExportarExcel,
 }) => {
+    const [activeTab, setActiveTab] = useState<TabUsuariosNRT>('todos')
+
+    const activeListLength =
+        activeTab === 'nuevos'
+            ? usuariosNuevos.length
+            : activeTab === 'renovaciones'
+                ? usuariosRenovaciones.length
+                : todosUsuarios.length
 
     const columns = [
         { key: 'cedula', label: 'Cédula', _style: { width: '13%' } },
@@ -122,16 +133,23 @@ const UsuNRT: React.FC<UsuNRTProps> = ({
     )
 
     return (
-        <CTabs defaultActiveItemKey="home">
+        <CTabs
+            activeItemKey={activeTab}
+            onChange={(key) => {
+                if (key === 'todos' || key === 'nuevos' || key === 'renovaciones') {
+                    setActiveTab(key)
+                }
+            }}
+        >
             <div className="d-flex flex-wrap justify-content-between align-items-center border-bottom mb-3 pb-1">
                 <CTabList variant="tabs" className="border-bottom-0 mb-0">
-                    <CTab itemKey="home" className="fw-semibold">
+                    <CTab itemKey="todos" className="fw-semibold">
                         Todos ({todosUsuarios.length})
                     </CTab>
-                    <CTab itemKey="profile" className="fw-semibold">
+                    <CTab itemKey="nuevos" className="fw-semibold">
                         Nuevos ({usuariosNuevos.length})
                     </CTab>
-                    <CTab itemKey="contact" className="fw-semibold">
+                    <CTab itemKey="renovaciones" className="fw-semibold">
                         Renovaciones ({usuariosRenovaciones.length})
                     </CTab>
                 </CTabList>
@@ -141,8 +159,8 @@ const UsuNRT: React.FC<UsuNRTProps> = ({
                     variant="outline"
                     size="sm" 
                     className="hover:text-white fw-semibold mb-2 mb-sm-0 d-flex align-items-center"
-                    onClick={onExportarExcel}
-                    disabled={loading || (todosUsuarios.length === 0 && usuariosNuevos.length === 0 && usuariosRenovaciones.length === 0)}
+                    onClick={() => onExportarExcel?.(activeTab)}
+                    disabled={loading || activeListLength === 0}
                 >
                     <CIcon icon={cibLibreoffice} className="me-1" />
                     <span>Exportar Excel</span>
@@ -150,13 +168,13 @@ const UsuNRT: React.FC<UsuNRTProps> = ({
             )}
             </div>
             <CTabContent>
-                <CTabPanel className="p-3" itemKey="home">
+                <CTabPanel className="p-3" itemKey="todos">
                     {renderTabla(todosUsuarios)}
                 </CTabPanel>
-                <CTabPanel className="p-3" itemKey="profile">
+                <CTabPanel className="p-3" itemKey="nuevos">
                     {renderTabla(usuariosNuevos)}
                 </CTabPanel>
-                <CTabPanel className="p-3" itemKey="contact">
+                <CTabPanel className="p-3" itemKey="renovaciones">
                     {renderTabla(usuariosRenovaciones)}
                 </CTabPanel>
             </CTabContent>

@@ -51,10 +51,8 @@ export const ModalNoDevuelto: React.FC<ModalNoDevueltoProps> = ({
     }
   }, [visible])
 
-  if (!item) return null
-
-  const idPrestamo = item.ID_PRESTAMO
-  const idLibro = item.ID_LIBROS
+  const idPrestamo = item?.ID_PRESTAMO
+  const idLibro = item?.ID_LIBROS
 
   const trimmedMotivo = motivo.trim()
   const isLengthValid = trimmedMotivo.length >= 5 && trimmedMotivo.length <= 1000
@@ -62,6 +60,7 @@ export const ModalNoDevuelto: React.FC<ModalNoDevueltoProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setErrorMsg('')
+    if (!item) return
 
     if (!canConfirmar) {
       setErrorMsg('No cuenta con los permisos necesarios para realizar esta acción.')
@@ -115,7 +114,6 @@ export const ModalNoDevuelto: React.FC<ModalNoDevueltoProps> = ({
         nuevo_estado: 2,
         ID_PRESTAMO: idPrestamo,
         ID_LIBROS: idLibro,
-        DETALLE_PRESTAMO: trimmedMotivo,
       }
       await CambioEstadoLibro(idPrestamo, payloadPrestamo)
 

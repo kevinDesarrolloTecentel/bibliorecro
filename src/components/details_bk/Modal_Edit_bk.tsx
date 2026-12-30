@@ -330,6 +330,7 @@ const Modal_Edit_bk: React.FC<ModalEditBkProps> = (props) => {
             <CDatePicker
               inputReadOnly
               locale="es-ES"
+              maxDate={new Date()}
               placeholder="Seleccione fecha de edición"
               date={aFechaLocal(formData.FECHAEDICION_LIBROS)}
               onDateChange={(val) =>

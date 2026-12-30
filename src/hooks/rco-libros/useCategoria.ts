@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import Swal from 'sweetalert2'
 import { Categoria } from '@/models/rco/categoria.model'
 import { ActualizarCatLib, CatLibros, EliminarCatLib, NuevaCatLib } from '@/Service/rco/CatLib'
+import { clearPaginatedCatalogoCache } from './usePaginatedCatalogo'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import { RootState, AppDispatch } from '@/store'
 import {
@@ -71,6 +72,7 @@ export const useCategoria = ({
 
   const searchDebounceRef = useRef<NodeJS.Timeout | null>(null)
   const isFirstRender = useRef(true)
+  const skipNextDebounceRef = useRef(false)
 
   const handleSetCategoriaSeleccionada = useCallback(
     (cat: Categoria | null | ((prev: Categoria | null) => Categoria | null)) => {
@@ -166,12 +168,16 @@ export const useCategoria = ({
       isFirstRender.current = false
       return
     }
+    if (skipNextDebounceRef.current) {
+      skipNextDebounceRef.current = false
+      return
+    }
 
     if (searchDebounceRef.current) {
       clearTimeout(searchDebounceRef.current)
     }
     searchDebounceRef.current = setTimeout(() => {
-      fetchCategorias(1, busquedaCategoria, true)
+      fetchCategorias(1, busquedaCategoria, false)
     }, 400)
 
     return () => {
@@ -184,14 +190,21 @@ export const useCategoria = ({
   const handlePageChange = useCallback(
     (page: number) => {
       if (page >= 1 && page <= totalPaginas && page !== paginaActual) {
-        fetchCategorias(page, busquedaCategoria, true)
+        fetchCategorias(page, busquedaCategoria, false)
       }
     },
     [fetchCategorias, busquedaCategoria, totalPaginas, paginaActual],
   )
 
   const handleRecargar = useCallback(async () => {
-    setBusquedaCategoria('')
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current)
+      searchDebounceRef.current = null
+    }
+    setBusquedaCategoria((prev) => {
+      if (prev !== '') skipNextDebounceRef.current = true
+      return ''
+    })
     dispatch(setCategoriaSeleccionada(null))
     await fetchCategorias(1, '', false)
   }, [fetchCategorias, dispatch])
@@ -319,6 +332,7 @@ export const useCategoria = ({
         if (categoriaEnEdicion) {
           const id = categoriaEnEdicion.ID_CATEGORIA ?? categoriaEnEdicion.id
           await ActualizarCatLib(id, payload)
+          clearPaginatedCatalogoCache(CatLibros)
 
           Swal.fire({
             icon: 'success',
@@ -339,6 +353,7 @@ export const useCategoria = ({
           }
         } else {
           const res = await NuevaCatLib(payload)
+          clearPaginatedCatalogoCache(CatLibros)
 
           Swal.fire({
             icon: 'success',
@@ -441,6 +456,7 @@ export const useCategoria = ({
 
         try {
           await EliminarCatLib(id)
+          clearPaginatedCatalogoCache(CatLibros)
           Swal.fire({
             icon: 'success',
             title: '¡Categoría eliminada!',

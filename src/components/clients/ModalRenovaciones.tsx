@@ -97,9 +97,16 @@ const ModalRenova: React.FC<ModalRenovaProps> = ({
     setLoading(true)
 
     try {
+      const rawFechaPersona = String(item?.FECHA_PERSONA ?? '').trim()
+      const fechaPersona =
+        rawFechaPersona && rawFechaPersona !== 'No registrada'
+          ? rawFechaPersona.split('T')[0].split(' ')[0]
+          : ''
+
       await AceptarInscripcionNew({
         ID_PERSONA: idPersona,
         ID_INSCRIPCION: idInscripcion,
+        FECHA_PERSONA: fechaPersona,
         DETALLE_RENOVACIONES: detalle.trim(),
       })
 

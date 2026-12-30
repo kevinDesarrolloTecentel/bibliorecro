@@ -1,24 +1,19 @@
 import { useState, useCallback } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch } from 'react-redux'
 import Swal from 'sweetalert2'
-import { RootState, AppDispatch } from '@/store'
-import { Pendientes } from '@/Service/rco/Prestamos'
-import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
-import{descargarArchivo} from '@/utils/downloadUtils'
+import { AppDispatch } from '@/store'
+import { DescargarReporteExcelPrestamos, Pendientes } from '@/Service/rco/Prestamos'
+import{descargarReporteDesdeApi, extraerRutaExcel} from '@/utils/downloadUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
-  limpiarReporte,
   PrestamoReporteItem,
 } from '@/slices/reporteSlice'
 
-export { VITE_SERVER_URL_REPORT, descargarArchivo }
 export type { PrestamoReporteItem }
 
 export const useReportePendientesDevolver = () => {
   const dispatch = useDispatch<AppDispatch>()
-  const reporteState = useSelector((state: RootState) => state.reportes)
-
   const [fechaDesde, setFechaDesde] = useState<string>('')
   const [fechaHasta, setFechaHasta] = useState<string>('')
   const [prestamos, setPrestamos] = useState<PrestamoReporteItem[]>([])
@@ -81,7 +76,6 @@ export const useReportePendientesDevolver = () => {
 
     setPrestamos([])
     setExcelLink(null)
-    dispatch(limpiarReporte())
 
     try {
       const params = {
@@ -100,7 +94,7 @@ export const useReportePendientesDevolver = () => {
         (p: PrestamoReporteItem) => p.ESTADOINSCRIPCION_PERSONA !== 1,
       )
 
-      const rutaExcel: string | null = data?.excel?.nombre || data?.excel_path || null
+      const rutaExcel: string | null = extraerRutaExcel(data)
 
       setPrestamos(filtrados)
       setExcelLink(rutaExcel)
@@ -129,7 +123,6 @@ export const useReportePendientesDevolver = () => {
       console.error('Error al obtener préstamos pendientes', error)
       setPrestamos([])
       setExcelLink(null)
-      dispatch(limpiarReporte())
       const respData = error?.response?.data
       const errStr = typeof respData === 'string' ? respData : JSON.stringify(respData || '')
       const errorMsg = error?.response?.data?.message || error?.message || ''
@@ -163,7 +156,7 @@ export const useReportePendientesDevolver = () => {
     } finally {
       setIsLoading(false)
     }
-  }, [canGenerarLibrosPendientes, fechaDesde, fechaHasta, verificarAccionEnServidor, dispatch])
+  }, [canGenerarLibrosPendientes, fechaDesde, fechaHasta, verificarAccionEnServidor])
 
   const handleDescargarExcel = useCallback(async () => {
     if (!canDescargarLibrosPendientes) {
@@ -189,11 +182,11 @@ export const useReportePendientesDevolver = () => {
       return
     }
 
-    const downloadLink = excelLink || reporteState.archivoDescarga
-    if (downloadLink) {
-      await descargarArchivo(`${VITE_SERVER_URL_REPORT}/prestamos/${downloadLink}`)
+    if (excelLink){
+      await descargarReporteDesdeApi(DescargarReporteExcelPrestamos, excelLink)
     }
-  }, [canDescargarLibrosPendientes, excelLink, reporteState.archivoDescarga, verificarAccionEnServidor])
+
+  }, [canDescargarLibrosPendientes, excelLink, verificarAccionEnServidor])
 
   const handleReset = useCallback(() => {
     setFechaDesde('')
@@ -201,8 +194,7 @@ export const useReportePendientesDevolver = () => {
     setPrestamos([])
     setExcelLink(null)
     setHaBuscado(false)
-    dispatch(limpiarReporte())
-  }, [dispatch])
+  }, [])
 
   return {
     fechaDesde,

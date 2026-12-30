@@ -9,14 +9,6 @@ export interface ChartPolarAreaExampleProps {
   loading?: boolean
 }
 
-const DEFAULT_ITEMS: RangoEdadItem[] = [
-  { rango_edad: '0-17', hombres: 0, mujeres: 0 },
-  { rango_edad: '18-25', hombres: 0, mujeres: 0 },
-  { rango_edad: '26-35', hombres: 0, mujeres: 0 },
-  { rango_edad: '36-50', hombres: 0, mujeres: 0 },
-  { rango_edad: '51+', hombres: 0, mujeres: 0 },
-]
-
 export const ChartPolarAreaExample: React.FC<ChartPolarAreaExampleProps> = ({
   data: propData,
   loading = false,
@@ -52,8 +44,10 @@ export const ChartPolarAreaExample: React.FC<ChartPolarAreaExampleProps> = ({
   const currentBodyColor = isDark ? '#e2e8f0' : '#334155'
   const currentGridColor = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.08)'
 
+  const hasData = Boolean(propData && propData.length > 0)
+
   const chartData = useMemo(() => {
-    const items: RangoEdadItem[] = propData && propData.length > 0 ? propData : DEFAULT_ITEMS
+    const items: RangoEdadItem[] = propData && propData.length > 0 ? propData : []
 
     if (filtro === 'hombres') {
       return {
@@ -196,6 +190,14 @@ export const ChartPolarAreaExample: React.FC<ChartPolarAreaExampleProps> = ({
             <div className="spinner-border text-primary" role="status" style={{ width: '2rem', height: '2rem' }}>
               <span className="visually-hidden">Cargando...</span>
             </div>
+          </div>
+        )}
+        {!hasData && !loading && (
+          <div
+            className="position-absolute top-50 start-50 translate-middle text-center p-3 rounded bg-body shadow-sm border small text-muted"
+            style={{ zIndex: 4, maxWidth: '80%' }}
+          >
+            No hay datos de rango de edad y género disponibles.
           </div>
         )}
         <CChartPolarArea

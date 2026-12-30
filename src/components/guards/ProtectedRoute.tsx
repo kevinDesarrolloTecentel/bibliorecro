@@ -95,7 +95,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   if (!permisosCargados || loadingPermisos) {
     return (
       <div className="d-flex justify-content-center align-items-center py-5" style={{ minHeight: '60vh' }}>
-        <CSpinner color="primary" />
+        <CSpinner color="primary" variant="grow" />
       </div>
     )
   }

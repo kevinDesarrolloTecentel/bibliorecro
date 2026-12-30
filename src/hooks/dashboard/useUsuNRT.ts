@@ -87,52 +87,80 @@ export const useUsuNRT = () => {
     setTodosUsuariosList(todos)
   }, [])
 
-  const handleExportarExcel = useCallback(async (year: string = new Date().getFullYear().toString(), month: string = 'todos') => {
-    const listToExport =
-      todosUsuariosList.length > 0
-        ? todosUsuariosList
-        : [...usuariosNuevosList, ...usuariosRenovacionesList]
+  const handleExportarExcel = useCallback(
+    async (
+      year: string = new Date().getFullYear().toString(),
+      month: string = 'todos',
+      tab: 'todos' | 'nuevos' | 'renovaciones' = 'todos',
+    ) => {
+      const tabConfig = {
+        todos: {
+          list:
+            todosUsuariosList.length > 0
+              ? todosUsuariosList
+              : [...usuariosNuevosList, ...usuariosRenovacionesList],
+          etiqueta: 'Todos',
+          prefijoArchivo: 'reporte_usuarios_todos',
+          titulo: 'Reporte de Usuarios del Sistema (Todos)',
+        },
+        nuevos: {
+          list: usuariosNuevosList,
+          etiqueta: 'Nuevos',
+          prefijoArchivo: 'reporte_usuarios_nuevos',
+          titulo: 'Reporte de Usuarios Nuevos del Sistema',
+        },
+        renovaciones: {
+          list: usuariosRenovacionesList,
+          etiqueta: 'Renovaciones',
+          prefijoArchivo: 'reporte_usuarios_renovaciones',
+          titulo: 'Reporte de Renovaciones de Usuarios',
+        },
+      }[tab]
 
-    if (!listToExport || listToExport.length === 0) {
-      Swal.fire({
-        icon: 'info',
-        title: 'Sin datos para exportar',
-        text: 'No hay usuarios registrados para el período seleccionado.',
-        confirmButtonColor: '#044c8c',
-        confirmButtonText: 'Entendido',
+      const listToExport = tabConfig.list
+
+      if (!listToExport || listToExport.length === 0) {
+        Swal.fire({
+          icon: 'info',
+          title: 'Sin datos para exportar',
+          text: `No hay usuarios (${tabConfig.etiqueta.toLowerCase()}) para el período seleccionado.`,
+          confirmButtonColor: '#044c8c',
+          confirmButtonText: 'Entendido',
+        })
+        return
+      }
+
+      const headers = ['#', 'Cédula', 'Nombre', 'Apellido', 'Correo', 'Edad', 'Teléfono', 'Tipo']
+      const rows = listToExport.map((u, idx) => [
+        idx + 1,
+        String(u.cedula || ''),
+        u.nombre || '',
+        u.apellido || '',
+        u.correo || '',
+        u.edad ?? '',
+        u.telefono || '',
+        u.tipo || '',
+      ])
+
+      await generarExcelEstilizado({
+        nombreArchivo: `${tabConfig.prefijoArchivo}_${year}_${month || 'todos'}.xlsx`,
+        tituloPrincipal: tabConfig.titulo,
+        subtituloFiltro: `Filtro: ${tabConfig.etiqueta} | Año: ${year} | Mes: ${month && month !== 'todos' ? month : 'Todos los meses'}`,
+        totalRegistros: listToExport.length,
+        headers,
+        rows,
       })
-      return
-    }
 
-    const headers = ['#', 'Cédula', 'Nombre', 'Apellido', 'Correo', 'Edad', 'Teléfono', 'Tipo']
-    const rows = listToExport.map((u, idx) => [
-      idx + 1,
-      String(u.cedula || ''),
-      u.nombre || '',
-      u.apellido || '',
-      u.correo || '',
-      u.edad ?? '',
-      u.telefono || '',
-      u.tipo || '',
-    ])
-
-    await generarExcelEstilizado({
-      nombreArchivo: `reporte_usuarios_${year}_${month || 'todos'}.xlsx`,
-      tituloPrincipal: 'Reporte de Usuarios del Sistema',
-      subtituloFiltro: `Usuarios registrados | Año: ${year} | Mes: ${month ? month : 'Todos los meses'}`,
-      totalRegistros: listToExport.length,
-      headers,
-      rows,
-    })
-
-    Swal.fire({
-      icon: 'success',
-      title: 'Archivo exportado',
-      text: `Se descargó exitosamente el reporte con ${listToExport.length} usuarios.`,
-      timer: 1800,
-      showConfirmButton: false,
-    })
-  }, [todosUsuariosList, usuariosNuevosList, usuariosRenovacionesList])
+      Swal.fire({
+        icon: 'success',
+        title: 'Archivo exportado',
+        text: `Se descargó exitosamente el reporte (${tabConfig.etiqueta}) con ${listToExport.length} usuarios.`,
+        timer: 1800,
+        showConfirmButton: false,
+      })
+    },
+    [todosUsuariosList, usuariosNuevosList, usuariosRenovacionesList],
+  )
 
   const resetUsuarios = useCallback(() => {
     setUsuariosNuevosList([])

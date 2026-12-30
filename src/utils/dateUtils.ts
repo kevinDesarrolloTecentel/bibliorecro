@@ -1,4 +1,6 @@
 
+import React from 'react'
+
 // Utilidades para formateo y manipulación de fechas en la aplicación.
 export const formatFecha = (f: any): string => {
   if (!f) return 'No registrada'
@@ -18,14 +20,14 @@ export const formatFecha = (f: any): string => {
     if (/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
       const [y, m, d] = clean.split('-')
       const numY = Number(y)
-      if (numY < 1900 || clean === '1969-12-31') return 'No registrada'
+      if (numY <= 0 || clean === '1969-12-31') return 'No registrada'
       return `${d}/${m}/${y}`
     }
     return clean
   }
   if (f instanceof Date && !isNaN(f.getTime())) {
     const y = f.getFullYear()
-    if (y < 1900) return 'No registrada'
+    if (y <= 0) return 'No registrada'
     const d = String(f.getDate()).padStart(2, '0')
     const m = String(f.getMonth() + 1).padStart(2, '0')
     return `${d}/${m}/${y}`
@@ -169,5 +171,44 @@ export const parseDateToTimestamp = (val: any): number => {
   const parsed = new Date(s.replace(' ', 'T')).getTime()
   if (!isNaN(parsed) && parsed > 0) return parsed
   return 0
+}
+
+/** Resalta en rojo el mes actual dentro del selector de meses de CDatePicker. */
+export const renderCurrentMonthCell = (
+  date: Date,
+  meta: { isSelected: boolean },
+): React.ReactNode => {
+  const now = new Date()
+  const isCurrentMonth =
+    date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth()
+  const rawLabel = date.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')
+  const label = rawLabel.charAt(0).toUpperCase() + rawLabel.slice(1)
+
+  if (isCurrentMonth && !meta.isSelected) {
+    return React.createElement(
+      'span',
+      { style: { color: 'var(--cui-calendar-cell-today-color, #e55353)' } },
+      label,
+    )
+  }
+  return label
+}
+
+/** Resalta en rojo el año actual dentro del selector de años de CDatePicker. */
+export const renderCurrentYearCell = (
+  date: Date,
+  meta: { isSelected: boolean },
+): React.ReactNode => {
+  const now = new Date()
+  const year = date.getFullYear()
+
+  if (year === now.getFullYear() && !meta.isSelected) {
+    return React.createElement(
+      'span',
+      { style: { color: 'var(--cui-calendar-cell-today-color, #e55353)' } },
+      year,
+    )
+  }
+  return year
 }
 

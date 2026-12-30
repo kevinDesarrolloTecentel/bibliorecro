@@ -24,9 +24,7 @@ import PublicRoute from './components/guards/PublicRoute'
 import ProtectedRoute from './components/guards/ProtectedRoute'
 
 // Containers
-const DefaultLayout = React.lazy(
-  () => import('./layout/DefaultLayout'),
-)
+import DefaultLayout from './layout/DefaultLayout'
 
 import Page403 from './views/pages/Errors/Page403'
 import Page404 from './views/pages/Errors/Page404'
@@ -85,7 +83,7 @@ const App = () => {
 
       <Suspense
         fallback={
-          <div className="pt-3 text-center">
+          <div className="d-flex justify-content-center align-items-center py-5" style={{ minHeight: '60vh' }}>
             <CSpinner
               color="primary"
               variant="grow"

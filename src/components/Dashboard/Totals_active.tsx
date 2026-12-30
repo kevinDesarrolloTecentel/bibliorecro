@@ -2,21 +2,19 @@ import React, { useState, useEffect, useRef, useMemo } from 'react'
 import 'chart.js/auto'
 import { CChart } from '@coreui/react-chartjs'
 import { DashboardPrestamosTotals } from '@/slices/dashboardSlice'
+import { MESES_DEL_ANIO } from '@/hooks/dashboard/useDashboard'
 
 export interface ChartLineExampleProps {
   data?: DashboardPrestamosTotals
+  meses?: string[]
   loading?: boolean
   selectedMonth?: string
   selectedYear?: string | number
 }
 
-const MESES_LABELS = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
-]
-
 export const ChartLineExample: React.FC<ChartLineExampleProps> = ({
   data: propData,
+  meses = MESES_DEL_ANIO,
   loading,
   selectedMonth = 'todos',
   selectedYear = new Date().getFullYear().toString(),
@@ -59,12 +57,14 @@ export const ChartLineExample: React.FC<ChartLineExampleProps> = ({
   const isSingleMonth = selectedMonth !== 'todos' && selectedMonth !== ''
   const monthIndex = isSingleMonth ? parseInt(selectedMonth, 10) - 1 : -1
 
+  const mesesLabels = meses.length === 12 ? meses : MESES_DEL_ANIO
+
   const displayLabels = useMemo(() => {
     if (isSingleMonth && monthIndex >= 0 && monthIndex < 12) {
-      return [MESES_LABELS[monthIndex]]
+      return [mesesLabels[monthIndex]]
     }
     return [selectedYear ? `Total Anual ${selectedYear}` : 'Total Anual']
-  }, [isSingleMonth, monthIndex, selectedYear])
+  }, [isSingleMonth, monthIndex, mesesLabels, selectedYear])
 
   const chartData: any = useMemo(() => ({
     labels: displayLabels,

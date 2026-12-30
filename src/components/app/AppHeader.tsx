@@ -24,7 +24,8 @@ import {
 import { RootState } from '@/store'
 import AppHeaderDropdown from '../header/AppHeaderDropdown'
 import AppBreadcrumb from './AppBreadcrumb'
-import { PATHS } from '@/routes'
+import routes, { PATHS } from '@/routes'
+import { usePermissions } from '@/hooks/auth/usePermissions'
 
 
 const AppHeader = () => {
@@ -32,6 +33,13 @@ const AppHeader = () => {
   const { colorMode, setColorMode } = useColorModes('coreui-pro-react-admin-template-theme-default')
   const dispatch = useDispatch()
   const sidebarShow = useSelector((state: RootState) => state.ui.sidebarShow)
+  const { canAccessPath } = usePermissions()
+
+  const homeRoute = canAccessPath(PATHS.DASHBOARD_PATH)
+    ? routes.find((r) => r.path === PATHS.DASHBOARD_PATH) || {
+        path: PATHS.DASHBOARD_PATH,
+      }
+    : routes.find((r) => Boolean(r.element && r.path && canAccessPath(r.path)))
 
   useEffect(() => {
     document.addEventListener('scroll', () => {
@@ -50,11 +58,13 @@ const AppHeader = () => {
           <CIcon icon={cilMenu} size="lg" />
         </CHeaderToggler>
         <CHeaderNav className="d-none d-md-flex">
-          <CNavItem>
-            <CNavLink to={PATHS.DASHBOARD_PATH} as={NavLink}>
-              {('Dashboard')}
-            </CNavLink>
-          </CNavItem>
+          {homeRoute?.path && (
+            <CNavItem>
+              <CNavLink to={homeRoute.path} as={NavLink}>
+                {homeRoute.name}
+              </CNavLink>
+            </CNavItem>
+          )}
         </CHeaderNav>
         <CHeaderNav className="d-none d-md-flex ms-auto">
         </CHeaderNav>

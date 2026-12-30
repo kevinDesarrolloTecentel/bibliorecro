@@ -1,21 +1,7 @@
 import React from 'react'
 import { CChartLine } from '@coreui/react-chartjs'
 import { CCol, CRow, CWidgetStatsA, CSpinner } from '@coreui/react-pro'
-
-const mesesLabels = [
-  'Ene',
-  'Feb',
-  'Mar',
-  'Abr',
-  'May',
-  'Jun',
-  'Jul',
-  'Ago',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dic',
-]
+import { MESES_DEL_ANIO } from '@/hooks/dashboard/useDashboard'
 
 const chartOptions = {
   plugins: {
@@ -53,6 +39,7 @@ export interface EstadisticsProps {
   nuevosPorMes?: number[]
   renovacionesPorMes?: number[]
   totalPorMes?: number[]
+  meses?: string[]
   loading?: boolean
 }
 
@@ -63,12 +50,14 @@ export const Estadistics: React.FC<EstadisticsProps> = ({
   nuevosPorMes = [],
   renovacionesPorMes = [],
   totalPorMes = [],
+  meses = MESES_DEL_ANIO,
   loading = false,
 }) => {
   const defaultZeros = Array(12).fill(0)
   const dNuevos = nuevosPorMes?.length === 12 ? nuevosPorMes : defaultZeros
   const dRenovaciones = renovacionesPorMes?.length === 12 ? renovacionesPorMes : defaultZeros
   const dTotal = totalPorMes?.length === 12 ? totalPorMes : defaultZeros
+  const mesesLabels = meses.length === 12 ? meses : MESES_DEL_ANIO
 
   return (
     <CRow className="g-3 mb-4">

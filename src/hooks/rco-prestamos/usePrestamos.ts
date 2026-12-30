@@ -207,6 +207,7 @@ export const usePrestamos = (autoFetch: boolean = true) => {
       const q = busqueda.trim()
       if (q === currentSearchRef.current) return
       currentSearchRef.current = q
+      setDetails([])
       setSearchTerm(q)
 
       if (searchDebounceRef.current) {

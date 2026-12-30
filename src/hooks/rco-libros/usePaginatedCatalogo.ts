@@ -29,6 +29,16 @@ interface Page1CacheEntry {
 const page1Cache = new Map<Function, Page1CacheEntry>()
 const pendingPage1Promises = new Map<Function, Promise<Page1CacheEntry | null>>()
 
+export const clearPaginatedCatalogoCache = (fetcher?: Function) => {
+  if (fetcher) {
+    page1Cache.delete(fetcher)
+    pendingPage1Promises.delete(fetcher)
+  } else {
+    page1Cache.clear()
+    pendingPage1Promises.clear()
+  }
+}
+
 const mapCategoria = (c: any): CatalogoOption => ({
   value: c.ID_CATEGORIA,
   label: c.NOMBRE_CATEGORIA,

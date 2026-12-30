@@ -133,8 +133,6 @@ export const ModalSancionarDePorVida: React.FC<ModalSancionarDePorVidaProps> = (
     }
   }
 
-  if (!item) return null
-
   return (
     <CModal visible={visible} onClose={() => !guardando && setVisible(false)} alignment="center" backdrop="static">
       <CModalHeader closeButton className="border-bottom bg-danger bg-opacity-10 py-3">

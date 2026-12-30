@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import Swal from 'sweetalert2'
 import { Proveedor } from '@/models/rco/proveedor.model'
 import { ActualizarProvLib, EliminarProvLib, ListarProveedorLib, NuevoProvLib } from '@/Service/rco/ProveedorLib'
+import { clearPaginatedCatalogoCache } from './usePaginatedCatalogo'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import { RootState, AppDispatch } from '@/store'
 import {
@@ -69,6 +70,7 @@ export const useProveedor = ({
 
   const searchDebounceRef = useRef<NodeJS.Timeout | null>(null)
   const isFirstRender = useRef(true)
+  const skipNextDebounceRef = useRef(false)
 
   const handleSetProveedorSeleccionado = useCallback(
     (prov: Proveedor | null | ((prev: Proveedor | null) => Proveedor | null)) => {
@@ -168,12 +170,16 @@ export const useProveedor = ({
       isFirstRender.current = false
       return
     }
+    if (skipNextDebounceRef.current) {
+      skipNextDebounceRef.current = false
+      return
+    }
 
     if (searchDebounceRef.current) {
       clearTimeout(searchDebounceRef.current)
     }
     searchDebounceRef.current = setTimeout(() => {
-      fetchProveedores(1, busquedaProveedor, true)
+      fetchProveedores(1, busquedaProveedor, false)
     }, 400)
 
     return () => {
@@ -186,14 +192,21 @@ export const useProveedor = ({
   const handlePageChange = useCallback(
     (page: number) => {
       if (page >= 1 && page <= totalPaginas && page !== paginaActual) {
-        fetchProveedores(page, busquedaProveedor, true)
+        fetchProveedores(page, busquedaProveedor, false)
       }
     },
     [fetchProveedores, busquedaProveedor, totalPaginas, paginaActual],
   )
 
   const handleRecargar = useCallback(async () => {
-    setBusquedaProveedor('')
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current)
+      searchDebounceRef.current = null
+    }
+    setBusquedaProveedor((prev) => {
+      if (prev !== '') skipNextDebounceRef.current = true
+      return ''
+    })
     dispatch(setProveedorSeleccionado(null))
     await fetchProveedores(1, '', false)
   }, [fetchProveedores, dispatch])
@@ -317,6 +330,7 @@ export const useProveedor = ({
         if (proveedorEnEdicion) {
           const id = proveedorEnEdicion.ID_PROVEEDOR ?? proveedorEnEdicion.id
           await ActualizarProvLib(id, payload)
+          clearPaginatedCatalogoCache(ListarProveedorLib)
 
           Swal.fire({
             icon: 'success',
@@ -337,6 +351,7 @@ export const useProveedor = ({
           }
         } else {
           const res = await NuevoProvLib(payload)
+          clearPaginatedCatalogoCache(ListarProveedorLib)
 
           Swal.fire({
             icon: 'success',
@@ -438,6 +453,7 @@ export const useProveedor = ({
 
         try {
           await EliminarProvLib(id)
+          clearPaginatedCatalogoCache(ListarProveedorLib)
           Swal.fire({
             icon: 'success',
             title: '¡Proveedor eliminado!',

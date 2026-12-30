@@ -1,4 +1,5 @@
 import { UserData } from '@/slices/authSlice'
+import { clearAllUserPhotoCache } from '@/utils/imageUtils'
 
 export const USER_STORAGE_KEY = 'userData'
 
@@ -109,6 +110,7 @@ export const getStoredUser = (): UserData | null => {
  * Cierra la sesión activa y elimina los datos locales del usuario.
  */
 export const clearAuthSession = (): void => {
+  clearAllUserPhotoCache()
   if (typeof window !== 'undefined') {
     try {
       window.localStorage.removeItem(USER_STORAGE_KEY)

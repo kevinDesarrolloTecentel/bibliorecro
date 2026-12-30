@@ -1,24 +1,19 @@
 import { useState, useCallback } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch } from 'react-redux'
 import Swal from 'sweetalert2'
-import { RootState, AppDispatch } from '@/store'
-import { librosPDF } from '@/Service/rco/Libros'
-import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
+import { AppDispatch } from '@/store'
+import { librosPDF, DescargarReporteExcelLibros } from '@/Service/rco/Libros'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
-  limpiarReporte,
   LibroTejueloItem,
   UseReportTejReturn,
 } from '@/slices/reporteSlice'
 
-export { VITE_SERVER_URL_REPORT }
 export type { LibroTejueloItem, UseReportTejReturn }
 
 export const useReportTej = (): UseReportTejReturn => {
   const dispatch = useDispatch<AppDispatch>()
-  const reporteState = useSelector((state: RootState) => state.reportes)
-
   const [startDate, setStartDate] = useState<string>('')
   const [endDate, setEndDate] = useState<string>('')
   const [pdfPath, setPdfPath] = useState<string | null>(null)
@@ -42,8 +37,7 @@ export const useReportTej = (): UseReportTejReturn => {
     setTotalPaginas(0)
     setHaBuscado(false)
     setActiveTab('etiquetas')
-    dispatch(limpiarReporte())
-  }, [dispatch])
+  }, [])
 
   const handleGeneratePdf = useCallback(async () => {
     if (!canGenerarReporteTejuelos) {
@@ -96,7 +90,6 @@ export const useReportTej = (): UseReportTejReturn => {
 
     setLibros([])
     setPdfPath(null)
-    dispatch(limpiarReporte())
 
     try {
       const response = await librosPDF({
@@ -138,7 +131,7 @@ export const useReportTej = (): UseReportTejReturn => {
 
       dispatch(
         setReporteActivo({
-          tipoReporte: 'tejuelos',
+          tipoReporte: 'tejuelos_pdf',
           archivoDescarga: rutaPdf,
           total: totalCount,
           filtros: { startDate, endDate },
@@ -169,7 +162,6 @@ export const useReportTej = (): UseReportTejReturn => {
       setTotalTejuelos(0)
       setTotalPaginas(0)
       setHaBuscado(true)
-      dispatch(limpiarReporte())
       const respData = error?.response?.data
       const errStr = typeof respData === 'string' ? respData : JSON.stringify(respData || '')
       const errorMsg =
@@ -205,7 +197,7 @@ export const useReportTej = (): UseReportTejReturn => {
     } finally {
       setIsLoading(false)
     }
-  }, [canGenerarReporteTejuelos, startDate, endDate, verificarAccionEnServidor, dispatch])
+  }, [canGenerarReporteTejuelos, startDate, endDate, verificarAccionEnServidor])
 
   const handleDescargarPdf = useCallback(async () => {
     if (!canDescargarPdfTejuelos) {
@@ -231,16 +223,27 @@ export const useReportTej = (): UseReportTejReturn => {
       return
     }
 
-    const downloadLink = pdfPath || reporteState.archivoDescarga
-    if (downloadLink) {
-      const ruta = downloadLink.startsWith('http')
-        ? downloadLink
-        : downloadLink.startsWith('/tejuelos/')
-          ? `${VITE_SERVER_URL_REPORT}/${downloadLink}`
-          : `${VITE_SERVER_URL_REPORT}/tejuelos/${downloadLink}`
-      window.open(ruta, '_blank')
+    if (!pdfPath) return
+
+    try {
+      const archivo = String(pdfPath).split('/').pop() || String(pdfPath)
+      const blob = await DescargarReporteExcelLibros(archivo)
+      const pdfUrl = window.URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }))
+      window.open(pdfUrl, '_blank')
+      setTimeout(() => window.URL.revokeObjectURL(pdfUrl), 60000)
+    } catch (error) {
+      console.error('Error al descargar PDF de tejuelos:', error)
+      Swal.fire({
+        icon: 'error',
+        title: 'Error al descargar',
+        text: 'No se pudo descargar el PDF de tejuelos.',
+        confirmButtonColor: '#dc3545',
+        confirmButtonText: 'Entendido',
+      })
     }
-  }, [canDescargarPdfTejuelos, pdfPath, reporteState.archivoDescarga, verificarAccionEnServidor])
+
+
+  }, [canDescargarPdfTejuelos, pdfPath, verificarAccionEnServidor])
 
   const handleImprimir = useCallback(() => {
     window.print()

@@ -27,7 +27,7 @@ import {
   CSmartTable,
   CSpinner,
 } from '@coreui/react-pro'
-import { formatFecha } from '@/utils/dateUtils'
+import { formatFecha, renderCurrentMonthCell, renderCurrentYearCell } from '@/utils/dateUtils'
 
 const formatFechaDisplay = (fecha?: string | null) => {
   if (!fecha) return 'Sin registrar'
@@ -42,6 +42,9 @@ export interface PrestamoMProps {
 
 const PrestamoMModal: React.FC<PrestamoMProps> = ({ visible, setVisible }) => {
   const [tableKey, setTableKey] = useState<number>(0)
+  const itemsPorPagina = 10
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [totalFiltrados, setTotalFiltrados] = useState<number | null>(null)
 
   const {
     fechaMes,
@@ -57,8 +60,17 @@ const PrestamoMModal: React.FC<PrestamoMProps> = ({ visible, setVisible }) => {
     canDescargarPrestamosMensuales,
   } = useReportePrestamosMensuales()
 
+  const totalRegistros = totalFiltrados ?? prestamos.length
+  const totalPaginas = Math.max(1, Math.ceil(totalRegistros / itemsPorPagina))
+  const mostrando =
+    totalRegistros === 0
+      ? 0
+      : Math.min(itemsPorPagina, Math.max(0, totalRegistros - (paginaActual - 1) * itemsPorPagina))
+
   const handleFullReset = () => {
     handleReset()
+    setPaginaActual(1)
+    setTotalFiltrados(null)
     setTableKey((prev: number) => prev + 1)
   }
 
@@ -259,6 +271,9 @@ const PrestamoMModal: React.FC<PrestamoMProps> = ({ visible, setVisible }) => {
                   size="sm"
                   locale="es-ES"
                   selectionType="month"
+                  maxDate={new Date()}
+                  renderMonthCell={renderCurrentMonthCell}
+                  renderYearCell={renderCurrentYearCell}
                   placeholder="Seleccione el mes y año"
                   cleaner
                   inputReadOnly
@@ -351,23 +366,26 @@ const PrestamoMModal: React.FC<PrestamoMProps> = ({ visible, setVisible }) => {
               Préstamos del Mes
             </span>
             <span className="text-body-secondary small">
-              Total libros: <strong>{prestamos.length}</strong>
+              Total registrados: <strong>{prestamos.length}</strong>
             </span>
           </CCardHeader>
           <CCardBody className="p-0">
             <CSmartTable
               key={tableKey}
-              activePage={1}
+              activePage={paginaActual}
+              itemsPerPage={itemsPorPagina}
+              onActivePageChange={(page) => setPaginaActual(page)}
+              onFilteredItemsChange={(items) => setTotalFiltrados(items.length)}
               columns={columns}
               columnSorter
               tableFilter={haBuscado && !isLoading && prestamos.length > 0}
-              tableFilterLabel="Buscar:"
+              tableFilterLabel="Filter:"
               tableFilterPlaceholder="Buscar en la tabla..."
               loading={isLoading}
               cleaner
               items={tableItems}
-              itemsPerPage={60}
               pagination
+              paginationProps={{ align: 'end', className: 'mt-3 mb-4' } as any}
               noItemsLabel={
                 isLoading
                   ? 'Cargando préstamos mensuales...'
@@ -513,7 +531,8 @@ const PrestamoMModal: React.FC<PrestamoMProps> = ({ visible, setVisible }) => {
       </CModalBody>
       <CModalFooter className="d-flex justify-content-between align-items-center">
         <div className="text-body-secondary small">
-          Mostrando <strong>{prestamos.length}</strong> registro(s)
+          Mostrando {mostrando} de {totalRegistros} registro(s) (Página{' '}
+          {paginaActual} de {totalPaginas})
         </div>
         <div className="d-flex gap-2">
           <CButton size="sm" color="danger" variant="outline" className="hover:text-white shadow-sm" onClick={handleClose} disabled={isLoading}>

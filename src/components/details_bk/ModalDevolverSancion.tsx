@@ -175,8 +175,6 @@ export const ModalDevolverSancion: React.FC<ModalDevolverSancionProps> = ({
     }
   }
 
-  if (!item) return null
-
   return (
     <CModal size="lg" visible={visible} onClose={() => !guardando && setVisible(false)} alignment="center" backdrop="static">
       <CModalHeader closeButton className="border-bottom bg-warning bg-opacity-10 py-3">

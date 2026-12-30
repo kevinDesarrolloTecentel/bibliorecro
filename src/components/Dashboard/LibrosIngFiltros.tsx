@@ -3,7 +3,7 @@ import { cibLibreoffice, cilPrint, cilWarning } from '@coreui/icons'
 import CIcon from '@coreui/icons-react'
 import { CButton, CCard, CCardBody, CCol, CDateRangePicker, CRow, CSpinner } from '@coreui/react-pro'
 import { aFechaLocal, parseDatePickerValue } from '@/hooks/dashboard/useLibrosIng'
-import { formatFecha } from '@/utils/dateUtils'
+import { formatFecha, renderCurrentMonthCell, renderCurrentYearCell } from '@/utils/dateUtils'
 
 export interface LibrosIngFiltrosProps {
   fechaDesde: string
@@ -58,6 +58,9 @@ export const LibrosIngFiltros: React.FC<LibrosIngFiltrosProps> = ({
                   label="Rango de Fechas (Desde - Hasta)"
                   inputReadOnly
                   locale="es-ES"
+                  maxDate={new Date()}
+                  renderMonthCell={renderCurrentMonthCell}
+                  renderYearCell={renderCurrentYearCell}
                   invalid={isRangoInvalido}
                   feedbackInvalid="La Fecha (Hasta) no puede ser anterior a la Fecha (Desde)."
                   startDate={aFechaLocal(fechaDesde)}
@@ -96,7 +99,7 @@ export const LibrosIngFiltros: React.FC<LibrosIngFiltrosProps> = ({
                       <span>
                         Periodo: <strong>{formatFecha(fechaDesde)}</strong> al <strong>{formatFecha(fechaHasta)}</strong>
                       </span>
-                      <span className="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                      <span className="badge bg-primary text-white border border-primary-subtle px-2 py-1">
                         {diasDiferencia} día{diasDiferencia !== 1 ? 's' : ''}
                       </span>
                     </div>

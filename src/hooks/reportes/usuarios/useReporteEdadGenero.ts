@@ -1,25 +1,21 @@
 import { useState, useCallback, useEffect } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch } from 'react-redux'
 import Swal from 'sweetalert2'
-import { RootState, AppDispatch } from '@/store'
-import { ListarPersonaReport } from '@/Service/tab/Persona'
+import { AppDispatch } from '@/store'
+import { ListarPersonaReport, DescargarReporteExcelPersonas } from '@/Service/tab/Persona'
 import { ListarGenero } from '@/Service/tab/Genero'
-import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
-import{descargarArchivo} from '@/utils/downloadUtils'
+import { descargarReporteDesdeApi, extraerRutaExcel } from '@/utils/downloadUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
-  limpiarReporte,
   PersonaReporteItem,
   GeneroOption,
 } from '@/slices/reporteSlice'
 
-export { VITE_SERVER_URL_REPORT, descargarArchivo }
 export type { PersonaReporteItem, GeneroOption }
 
 export const useReporteUsuariosEdadGenero = () => {
   const dispatch = useDispatch<AppDispatch>()
-  const reporteState = useSelector((state: RootState) => state.reportes)
 
   const [usuarios, setUsuarios] = useState<PersonaReporteItem[]>([])
   const [excelLink, setExcelLink] = useState<string | null>(null)
@@ -102,7 +98,6 @@ export const useReporteUsuariosEdadGenero = () => {
 
     setUsuarios([])
     setExcelLink(null)
-    dispatch(limpiarReporte())
 
     try {
       const params: Record<string, any> = {
@@ -119,7 +114,7 @@ export const useReporteUsuariosEdadGenero = () => {
         .filter((item: PersonaReporteItem) => item.ESTADOINSCRIPCION_PERSONA !== 1)
         .sort((a: PersonaReporteItem, b: PersonaReporteItem) => (a.EDAD_PERSONA || 0) - (b.EDAD_PERSONA || 0))
 
-      const rutaExcel: string | null = data?.excel?.nombre || data?.excel_path || null
+      const rutaExcel: string | null = extraerRutaExcel(data)
 
       setUsuarios(personasFiltradas)
       setExcelLink(rutaExcel)
@@ -153,7 +148,6 @@ export const useReporteUsuariosEdadGenero = () => {
       console.error('Error al obtener las personas por edad y género:', error)
       setUsuarios([])
       setExcelLink(null)
-      dispatch(limpiarReporte())
       const respData = error?.response?.data
       const errStr = typeof respData === 'string' ? respData : JSON.stringify(respData || '')
       const errorMsg = error?.response?.data?.message || error?.message || ''
@@ -194,7 +188,7 @@ export const useReporteUsuariosEdadGenero = () => {
     } finally {
       setIsLoading(false)
     }
-  }, [edadDesde, edadHasta, generoId, generos, canGenerarUsuariosInscritos, verificarAccionEnServidor, dispatch])
+  }, [edadDesde, edadHasta, generoId, generos, canGenerarUsuariosInscritos, verificarAccionEnServidor])
 
   const handleDescargarExcel = useCallback(async () => {
     if (!canDescargarUsuariosInscritos) {
@@ -220,11 +214,10 @@ export const useReporteUsuariosEdadGenero = () => {
       return
     }
 
-    const downloadLink = excelLink || reporteState.archivoDescarga
-    if (downloadLink) {
-      await descargarArchivo(`${VITE_SERVER_URL_REPORT}/personas/${downloadLink}`)
+    if (excelLink) {
+      await descargarReporteDesdeApi(DescargarReporteExcelPersonas, excelLink)
     }
-  }, [canDescargarUsuariosInscritos, excelLink, reporteState.archivoDescarga, verificarAccionEnServidor])
+  }, [canDescargarUsuariosInscritos, excelLink, verificarAccionEnServidor])
 
   const handleReset = useCallback(() => {
     setEdadDesde('1')
@@ -233,8 +226,7 @@ export const useReporteUsuariosEdadGenero = () => {
     setUsuarios([])
     setExcelLink(null)
     setHaBuscado(false)
-    dispatch(limpiarReporte())
-  }, [dispatch])
+  }, [])
 
   return {
     generos,

@@ -53,6 +53,13 @@ export const useDashboard = () => {
     dispatch(setReduxSelectedMonth(val))
   }, [dispatch])
 
+  // Limpiar filtros globales del Dashboard al salir del módulo
+  useEffect(() => {
+    return () => {
+      dispatch(resetDashboardFiltros())
+    }
+  }, [dispatch])
+
   const currentCalendarYear = String(new Date().getFullYear())
   const [aniosDisponibles, setAniosDisponibles] = useState<string[]>([currentCalendarYear])
   const initialYearLoadedRef = useRef(false)
@@ -299,32 +306,35 @@ export const useDashboard = () => {
   }, [nuevosData, renovacionesData])
 
   // Exportación directa a Excel / CSV delegada al hook useUsuNRT con validación de permiso Just-in-Time
-  const handleExportarExcel = useCallback(async () => {
-    if (!canExportarExcelUsuarios) {
-      Swal.fire({
-        icon: 'error',
-        title: 'Acceso Denegado',
-        text: 'No tienes permisos para exportar usuarios a Excel.',
-        confirmButtonColor: '#dc3545',
-        confirmButtonText: 'Entendido',
-      })
-      return
-    }
+  const handleExportarExcel = useCallback(
+    async (tab: 'todos' | 'nuevos' | 'renovaciones' = 'todos') => {
+      if (!canExportarExcelUsuarios) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Acceso Denegado',
+          text: 'No tienes permisos para exportar usuarios a Excel.',
+          confirmButtonColor: '#dc3545',
+          confirmButtonText: 'Entendido',
+        })
+        return
+      }
 
-    const tienePermiso = await verificarAccionEnServidor('btn_exportar_excel_usuario')
-    if (!tienePermiso) {
-      Swal.fire({
-        icon: 'error',
-        title: 'Acceso Denegado',
-        text: 'No tienes permisos para exportar usuarios a Excel.',
-        confirmButtonColor: '#dc3545',
-        confirmButtonText: 'Entendido',
-      })
-      return
-    }
+      const tienePermiso = await verificarAccionEnServidor('btn_exportar_excel_usuario')
+      if (!tienePermiso) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Acceso Denegado',
+          text: 'No tienes permisos para exportar usuarios a Excel.',
+          confirmButtonColor: '#dc3545',
+          confirmButtonText: 'Entendido',
+        })
+        return
+      }
 
-    exportarExcelNRT(selectedYear, selectedMonth)
-  }, [canExportarExcelUsuarios, verificarAccionEnServidor, exportarExcelNRT, selectedYear, selectedMonth])
+      exportarExcelNRT(selectedYear, selectedMonth, tab)
+    },
+    [canExportarExcelUsuarios, verificarAccionEnServidor, exportarExcelNRT, selectedYear, selectedMonth],
+  )
 
   const refetch = useCallback(async () => {
     if (!canActualizar) {

@@ -35,18 +35,18 @@ const uiReducer = (state = initialUiState, { type, ...rest }: any) => {
 const store = configureStore({
   reducer: {
     ui: uiReducer,
+    dashboard: dashboardReducer,
     auth: authReducer,
     admin: adminReducer,
-    libros: libroReducer,
-    detallesLibro: detallesLibroReducer,
-    prestamos: prestamoReducer,
     personas: personaReducer,
     sanciones: sancionReducer,
+    libros: libroReducer,
+    prestamos: prestamoReducer,
+    detallesLibro: detallesLibroReducer,
     reportes: reporteReducer,
-    dashboard: dashboardReducer,
   },
 
-    devTools: import.meta.env.VITE_REDUX_DEVTOOLS === 'true',
+  devTools: import.meta.env.VITE_REDUX_DEVTOOLS === 'true',
 
 })
 

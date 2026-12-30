@@ -40,7 +40,11 @@ const initialEditFormData: AdminRol = {
   NIVEL_ROL: 2,
 }
 
-export const useRoles = () => {
+export interface UseRolesOptions {
+  silentOnForbidden?: boolean
+}
+
+export const useRoles = ({ silentOnForbidden = false }: UseRolesOptions = {}) => {
   const dispatch = useDispatch()
   const { canDoAction, verificarAccionEnServidor } = usePermissions()
 
@@ -77,26 +81,27 @@ export const useRoles = () => {
         : response?.data || []
       dispatch(setRolesSlice(ordenarRoles(lista)))
     } catch (error: any) {
+      const status = error?.response?.status
       const { title, messages } = parseApiErrors(error, 'Error al obtener roles')
       setErrorMsg(messages.join(', '))
-      Swal.fire({
-        icon: 'error',
-        title,
-        text: messages.join('\n'),
-        confirmButtonColor: '#dc3545',
-        confirmButtonText: 'Entendido',
-      })
+      if (!(silentOnForbidden && status === 403)) {
+        Swal.fire({
+          icon: 'error',
+          title,
+          text: messages.join('\n'),
+          confirmButtonColor: '#dc3545',
+          confirmButtonText: 'Entendido',
+        })
+      }
     } finally {
       isFetchingRolesRef.current = false
       setLoading(false)
     }
-  }, [dispatch])
+  }, [dispatch, silentOnForbidden])
 
   useEffect(() => {
-    if (roles.length === 0) {
-      fetchRoles()
-    }
-  }, [fetchRoles, roles.length])
+    fetchRoles()
+  }, [fetchRoles])
 
   const resetFormData = useCallback(() => {
     setFormData(initialFormData)

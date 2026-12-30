@@ -1,29 +1,93 @@
-import { useState, useCallback } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useState, useCallback, useEffect } from 'react'
+import { useDispatch } from 'react-redux'
 import Swal from 'sweetalert2'
-import { RootState, AppDispatch } from '@/store'
-import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
-import{descargarArchivo} from '@/utils/downloadUtils'
-import { listarPrestamosCedula } from '@/Service/rco/Prestamos'
+import { AppDispatch } from '@/store'
+import{descargarReporteDesdeApi, extraerRutaExcel} from '@/utils/downloadUtils'
+import { DescargarReporteExcelPrestamos, listarPrestamosCedula } from '@/Service/rco/Prestamos'
+import { listarTipoIdentificacion } from '@/Service/tab/TipoIdentificacion'
+import { TabTipoIdentificacion } from '@/models/tab/tipoIdentificacion.model'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
+  filterAlphanumeric,
+  filterOnlyDigits,
+  isTipoPasaporte,
+  validatePersonaField,
+} from '@/utils/validations'
+import {
   setReporteActivo,
-  limpiarReporte,
   PrestamoReporteItem,
 } from '@/slices/reporteSlice'
 
-export { VITE_SERVER_URL_REPORT, descargarArchivo }
 export type { PrestamoReporteItem }
 
 export const useReporteHistorialLibrosUsuario = () => {
   const dispatch = useDispatch<AppDispatch>()
-  const reporteState = useSelector((state: RootState) => state.reportes)
-
+  const [tiposIdentificacion, setTiposIdentificacion] = useState<TabTipoIdentificacion[]>([])
+  const [loadingCatalogos, setLoadingCatalogos] = useState<boolean>(false)
+  const [tipoIdentificacion, setTipoIdentificacion] = useState<string>('')
   const [cedula, setCedula] = useState<string>('')
   const [libros, setLibros] = useState<PrestamoReporteItem[]>([])
   const [excelLink, setExcelLink] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [haBuscado, setHaBuscado] = useState<boolean>(false)
+
+  useEffect(() => {
+    setLoadingCatalogos(true)
+    listarTipoIdentificacion()
+      .then((res) => {
+        const list = (res?.data || res) as TabTipoIdentificacion[]
+        if (Array.isArray(list)) {
+          setTiposIdentificacion(list)
+        }
+      })
+      .catch((err) => {
+        console.error('Error al cargar tipos de identificación en reporte:', err)
+      })
+      .finally(() => {
+        setLoadingCatalogos(false)
+      })
+  }, [])
+
+  const getDefaultTipoId = useCallback((): string => {
+    if (!tiposIdentificacion || tiposIdentificacion.length === 0) return ''
+    const cedulaTipo = tiposIdentificacion.find(
+      (t) => !isTipoPasaporte(t.ID_TIPOIDENTIFICACION, tiposIdentificacion),
+    )
+    const chosen = cedulaTipo ?? tiposIdentificacion[0]
+    return chosen?.ID_TIPOIDENTIFICACION !== undefined
+      ? String(chosen.ID_TIPOIDENTIFICACION)
+      : ''
+  }, [tiposIdentificacion])
+
+  useEffect(() => {
+    if (!tipoIdentificacion && tiposIdentificacion.length > 0) {
+      setTipoIdentificacion(getDefaultTipoId())
+    }
+  }, [tipoIdentificacion, tiposIdentificacion, getDefaultTipoId])
+
+  const esPasaporte = isTipoPasaporte(tipoIdentificacion, tiposIdentificacion)
+  const identValidationError = validatePersonaField('IDENTIFICACION_PERSONA', cedula, {
+    esPasaporte,
+  })
+  const isIdentValid = Boolean(tipoIdentificacion) && !identValidationError
+
+  const handleTipoIdentificacionChange = useCallback(
+    (value: string) => {
+      setTipoIdentificacion(value)
+      const nextEsPasaporte = isTipoPasaporte(value, tiposIdentificacion)
+      setCedula((prev) =>
+        nextEsPasaporte ? filterAlphanumeric(prev, 13) : filterOnlyDigits(prev, 10),
+      )
+    },
+    [tiposIdentificacion],
+  )
+
+  const handleIdentificacionChange = useCallback(
+    (value: string) => {
+      setCedula(esPasaporte ? filterAlphanumeric(value, 13) : filterOnlyDigits(value, 10))
+    },
+    [esPasaporte],
+  )
 
   const { canDoAction, verificarAccionEnServidor } = usePermissions()
   const canGenerarLibrosUsuario = canDoAction('btn_generar_libros_usuario')
@@ -41,23 +105,30 @@ export const useReporteHistorialLibrosUsuario = () => {
       return
     }
 
-    const cleanCedula = cedula.trim()
-    if (!cleanCedula) {
+    if (!tipoIdentificacion) {
       Swal.fire({
         icon: 'warning',
         title: 'Campo requerido',
-        text: 'Por favor, ingrese el número de cédula.',
+        text: 'Debe seleccionar el tipo de identificación.',
         confirmButtonColor: '#dc3545',
         confirmButtonText: 'Entendido',
       })
       return
     }
 
-    if (cleanCedula.length !== 10) {
+    const cleanCedula = cedula.trim()
+    const errorMsg = validatePersonaField('IDENTIFICACION_PERSONA', cleanCedula, {
+      esPasaporte,
+    })
+    if (errorMsg) {
       Swal.fire({
         icon: 'warning',
-        title: 'Cédula inválida',
-        text: 'La cédula debe contener exactamente 10 dígitos.',
+        title: !cleanCedula
+          ? 'Campo requerido'
+          : esPasaporte
+            ? 'Pasaporte inválido'
+            : 'Cédula inválida',
+        text: errorMsg,
         confirmButtonColor: '#dc3545',
         confirmButtonText: 'Entendido',
       })
@@ -81,7 +152,6 @@ export const useReporteHistorialLibrosUsuario = () => {
 
     setLibros([])
     setExcelLink(null)
-    dispatch(limpiarReporte())
 
     try {
       const params = {
@@ -137,7 +207,7 @@ export const useReporteHistorialLibrosUsuario = () => {
             Number(a.ID_PRESTAMO || 0) - Number(b.ID_PRESTAMO || 0),
         )
 
-      const rutaExcel: string | null = data?.excel?.nombre || data?.excel_path || null
+      const rutaExcel: string | null = extraerRutaExcel(data)
 
       setLibros(normalizados)
       setExcelLink(rutaExcel)
@@ -156,7 +226,7 @@ export const useReporteHistorialLibrosUsuario = () => {
         Swal.fire({
           icon: 'info',
           title: 'Sin registros',
-          text: 'No se encontraron préstamos registrados para la cédula ingresada.',
+          text: 'No se encontraron préstamos registrados para la identificación ingresada.',
           confirmButtonColor: '#044c8c',
           confirmButtonText: 'Entendido',
         })
@@ -166,7 +236,6 @@ export const useReporteHistorialLibrosUsuario = () => {
       console.error('Error al obtener historial de libros', error)
       setLibros([])
       setExcelLink(null)
-      dispatch(limpiarReporte())
       const respData = error?.response?.data
       const errStr = typeof respData === 'string' ? respData : JSON.stringify(respData || '')
       const errorMsg = error?.response?.data?.message || error?.message || ''
@@ -183,7 +252,7 @@ export const useReporteHistorialLibrosUsuario = () => {
         Swal.fire({
           icon: 'info',
           title: 'Sin préstamos encontrados',
-          text: 'No se encontraron préstamos registrados para la cédula ingresada.',
+          text: 'No se encontraron préstamos registrados para la identificación ingresada.',
           confirmButtonColor: '#044c8c',
           confirmButtonText: 'Entendido',
         })
@@ -191,7 +260,7 @@ export const useReporteHistorialLibrosUsuario = () => {
         Swal.fire({
           icon: 'error',
           title: 'Error al consultar',
-          text: 'Hubo un problema al consultar el historial de libros. Por favor, inténtelo de nuevo más tarde.',
+          text: 'Hubo un problema al consultar el historial de préstamos. Por favor, inténtelo de nuevo más tarde.',
           confirmButtonColor: '#dc3545',
           confirmButtonText: 'Entendido',
         })
@@ -199,7 +268,7 @@ export const useReporteHistorialLibrosUsuario = () => {
     } finally {
       setIsLoading(false)
     }
-  }, [canGenerarLibrosUsuario, cedula, verificarAccionEnServidor, dispatch])
+  }, [canGenerarLibrosUsuario, tipoIdentificacion, cedula, esPasaporte, verificarAccionEnServidor])
 
   const handleDescargarExcel = useCallback(async () => {
     if (!canDescargarLibrosUsuarios) {
@@ -225,21 +294,27 @@ export const useReporteHistorialLibrosUsuario = () => {
       return
     }
 
-    const downloadLink = excelLink || reporteState.archivoDescarga
-    if (downloadLink) {
-      await descargarArchivo(`${VITE_SERVER_URL_REPORT}/prestamos/${downloadLink}`)
+    if (excelLink){
+      await descargarReporteDesdeApi(DescargarReporteExcelPrestamos, excelLink)
     }
-  }, [canDescargarLibrosUsuarios, excelLink, reporteState.archivoDescarga, verificarAccionEnServidor])
+  }, [canDescargarLibrosUsuarios, excelLink, verificarAccionEnServidor])
 
   const handleReset = useCallback(() => {
+    setTipoIdentificacion(getDefaultTipoId())
     setCedula('')
     setLibros([])
     setExcelLink(null)
     setHaBuscado(false)
-    dispatch(limpiarReporte())
-  }, [dispatch])
+  }, [getDefaultTipoId])
 
   return {
+    tipoIdentificacion,
+    tiposIdentificacion,
+    loadingCatalogos,
+    esPasaporte,
+    isIdentValid,
+    handleTipoIdentificacionChange,
+    handleIdentificacionChange,
     cedula,
     setCedula,
     libros,

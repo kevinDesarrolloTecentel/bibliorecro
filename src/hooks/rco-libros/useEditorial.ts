@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import Swal from 'sweetalert2'
 import { Editorial } from '@/models/rco/editorial.model'
 import { ActualizarEditLib, EliminarEditLib, ListarEditLib, NuevaEditLib } from '@/Service/rco/EditLib'
+import { clearPaginatedCatalogoCache } from './usePaginatedCatalogo'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import { RootState, AppDispatch } from '@/store'
 import {
@@ -69,6 +70,7 @@ export const useEditorial = ({
 
   const searchDebounceRef = useRef<NodeJS.Timeout | null>(null)
   const isFirstRender = useRef(true)
+  const skipNextDebounceRef = useRef(false)
 
   const handleSetEditorialSeleccionado = useCallback(
     (edi: Editorial | null | ((prev: Editorial | null) => Editorial | null)) => {
@@ -172,12 +174,16 @@ export const useEditorial = ({
       isFirstRender.current = false
       return
     }
+    if (skipNextDebounceRef.current) {
+      skipNextDebounceRef.current = false
+      return
+    }
 
     if (searchDebounceRef.current) {
       clearTimeout(searchDebounceRef.current)
     }
     searchDebounceRef.current = setTimeout(() => {
-      fetchEditoriales(1, busquedaEditorial, true)
+      fetchEditoriales(1, busquedaEditorial, false)
     }, 400)
 
     return () => {
@@ -190,14 +196,21 @@ export const useEditorial = ({
   const handlePageChange = useCallback(
     (page: number) => {
       if (page >= 1 && page <= totalPaginas && page !== paginaActual) {
-        fetchEditoriales(page, busquedaEditorial, true)
+        fetchEditoriales(page, busquedaEditorial, false)
       }
     },
     [fetchEditoriales, busquedaEditorial, totalPaginas, paginaActual],
   )
 
   const handleRecargar = useCallback(async () => {
-    setBusquedaEditorial('')
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current)
+      searchDebounceRef.current = null
+    }
+    setBusquedaEditorial((prev) => {
+      if (prev !== '') skipNextDebounceRef.current = true
+      return ''
+    })
     dispatch(setEditorialSeleccionada(null))
     await fetchEditoriales(1, '', false)
   }, [fetchEditoriales, dispatch])
@@ -321,6 +334,7 @@ export const useEditorial = ({
         if (editorialEnEdicion) {
           const id = editorialEnEdicion.ID_EDITORIAL ?? editorialEnEdicion.id
           await ActualizarEditLib(id, payload)
+          clearPaginatedCatalogoCache(ListarEditLib)
 
           Swal.fire({
             icon: 'success',
@@ -341,6 +355,7 @@ export const useEditorial = ({
           }
         } else {
           const res = await NuevaEditLib(payload)
+          clearPaginatedCatalogoCache(ListarEditLib)
 
           Swal.fire({
             icon: 'success',
@@ -442,6 +457,7 @@ export const useEditorial = ({
 
         try {
           await EliminarEditLib(id)
+          clearPaginatedCatalogoCache(ListarEditLib)
           Swal.fire({
             icon: 'success',
             title: '¡Editorial eliminada!',

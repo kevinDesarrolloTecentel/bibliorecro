@@ -48,6 +48,17 @@ export const verPersonas = async (id: string | number) => {
   return data
 }
 
+export const ObtenerFotoPersona = async (
+  id: string | number,
+  signal?: AbortSignal,
+): Promise<Blob> => {
+  const { data } = await apiClient.get(`${API_BASE_URL_PERSONA}/persona/${id}/foto`, {
+    responseType: 'blob',
+    signal,
+  })
+  return data
+}
+
 export const CrearPersonas = async (personaData?: any) => {
   const { data } = await apiClient.post(`${API_BASE_URL_PERSONA}/persona`, personaData)
   return data
@@ -108,6 +119,7 @@ export const ListarPersonaReport = async (params?: any) => {
   return data
 }
 
+
 export const PersonasActivasReport = async (params?: any) => {
   const { data } = await apiClient.get(`${API_BASE_URL_PERSONA}/personasReportActivas`, { params })
   return data
@@ -130,5 +142,31 @@ export const PersonasNuevasReport = async (params?: any) => {
 
 export const PersonasMejoresReport = async (params?: any) => {
   const { data } = await apiClient.get(`${API_BASE_URL_PERSONA}/personasReportMejores`, { params })
+  return data
+}
+
+export const PersonasSancionadasReport = async (params?: any) => {
+  const { data } = await apiClient.get(`${API_BASE_URL_PERSONA}/personasReportSancionadas`, { params })
+  return data
+}
+
+export const PersonasPendientesRenovacionReport = async (params?: any) => {
+  const { data } = await apiClient.get(`${API_BASE_URL_PERSONA}/personasReportPendientesRenovacion`, { params })
+  return data
+}
+
+export const PersonasVetadasReport = async (params?: any) => {
+  const { data } = await apiClient.get(`${API_BASE_URL_PERSONA}/personasReportVetadas`, { params })
+  return data
+}
+
+
+
+// DESCARGAR EXCEL DE LOS REPORTES DE PERSONAS    
+ export const DescargarReporteExcelPersonas = async (archivo: string) => {
+  const { data } = await apiClient.get(
+    `${API_BASE_URL_PERSONA}/personasReport/descargar/${encodeURIComponent(archivo)}`,
+    { responseType: 'blob' },
+  )
   return data
 }

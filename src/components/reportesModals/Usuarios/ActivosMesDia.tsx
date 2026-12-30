@@ -3,7 +3,7 @@ import {
   useReporteUsuariosActivosMesDia,
   PersonaReporteItem,
 } from '@/hooks/reportes/usuarios/useReportActivosMesDia'
-import { formatFecha } from '@/utils/dateUtils'
+import { formatFecha, renderCurrentMonthCell, renderCurrentYearCell } from '@/utils/dateUtils'
 import {
   cilCloudDownload,
   cilExitToApp,
@@ -13,6 +13,7 @@ import {
 import CIcon from '@coreui/icons-react'
 import {
   CButton,
+  CButtonGroup,
   CCard,
   CCardBody,
   CCardHeader,
@@ -43,7 +44,13 @@ const formatFechaDisplay = (fecha?: string | null): string => {
 const MesDiaModal: React.FC<UsuMDModalProps> = ({ visible, setVisible }) => {
   const [tableKey, setTableKey] = useState<number>(0)
 
+  const itemsPorPagina = 10
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [totalFiltrados, setTotalFiltrados] = useState<number | null>(null)
+
   const {
+    modoFecha,
+    handleCambiarModoFecha,
     diaRegistro,
     setDiaRegistro,
     mesRegistro,
@@ -61,10 +68,20 @@ const MesDiaModal: React.FC<UsuMDModalProps> = ({ visible, setVisible }) => {
     canDescargarUsuariosActivosMesDia,
   } = useReporteUsuariosActivosMesDia()
 
+  const totalRegistros = totalFiltrados ?? usuarios.length
+  const totalPaginas = Math.max(1, Math.ceil(totalRegistros / itemsPorPagina))
+  const mostrando =
+    totalRegistros === 0
+      ? 0
+      : Math.min(itemsPorPagina, Math.max(0, totalRegistros - (paginaActual - 1) * itemsPorPagina))
+
   const handleFullReset = () => {
     handleReset()
+    setPaginaActual(1)
+    setTotalFiltrados(null)
     setTableKey((prev: number) => prev + 1)
   }
+
 
   const handleClose = () => {
     handleFullReset()
@@ -72,16 +89,16 @@ const MesDiaModal: React.FC<UsuMDModalProps> = ({ visible, setVisible }) => {
   }
 
   const currentDate = useMemo(() => {
-    if (anoRegistro && mesRegistro && diaRegistro) {
+    if (anoRegistro && mesRegistro) {
       const y = Number(anoRegistro)
       const m = Number(mesRegistro) - 1
-      const d = Number(diaRegistro)
-      if (!isNaN(y) && !isNaN(m) && !isNaN(d)) {
+      const d = modoFecha === 'day' ? Number(diaRegistro) : 1
+      if (!isNaN(y) && !isNaN(m) && (modoFecha === 'month' || (!isNaN(d) && d > 0))) {
         return new Date(y, m, d, 12, 0, 0)
       }
     }
     return null
-  }, [anoRegistro, mesRegistro, diaRegistro])
+  }, [anoRegistro, mesRegistro, diaRegistro, modoFecha])
 
   const tableItems = useMemo(() => {
     return usuarios.map((item: PersonaReporteItem) => {
@@ -207,12 +224,48 @@ const MesDiaModal: React.FC<UsuMDModalProps> = ({ visible, setVisible }) => {
             </div>
             <CRow className="g-3 align-items-end">
               <CCol xs={12} sm={8} md={6}>
-                <CFormLabel className="small fw-semibold mb-1">Fecha Requerida</CFormLabel>
+                <div className="d-flex justify-content-between align-items-center mb-1 flex-wrap gap-2">
+                  <CFormLabel className="small fw-semibold mb-0">Fecha Requerida</CFormLabel>
+                  <CButtonGroup size="sm" role="group" aria-label="Modo de selección de fecha">
+                    <CButton
+                      type="button"
+                      color={modoFecha === 'month' ? 'primary' : 'secondary'}
+                      variant={modoFecha === 'month' ? undefined : 'outline'}
+                      className="py-0 px-2"
+                      style={{ fontSize: '0.75rem' }}
+                      onClick={() => {
+                        handleCambiarModoFecha('month')
+                        setTableKey((prev) => prev + 1)
+                      }}
+                      disabled={isLoading}
+                    >
+                      Filtrar por mes
+                    </CButton>
+                    <CButton
+                      type="button"
+                      color={modoFecha === 'day' ? 'primary' : 'secondary'}
+                      variant={modoFecha === 'day' ? undefined : 'outline'}
+                      className="py-0 px-2"
+                      style={{ fontSize: '0.75rem' }}
+                      onClick={() => {
+                        handleCambiarModoFecha('day')
+                        setTableKey((prev) => prev + 1)
+                      }}
+                      disabled={isLoading}
+                    >
+                      Filtrar por día
+                    </CButton>
+                  </CButtonGroup>
+                </div>
                 <CDatePicker
-                  key={tableKey}
+                  key={`${tableKey}-${modoFecha}`}
                   size="sm"
                   locale="es-ES"
-                  placeholder="Seleccione la fecha"
+                  selectionType={modoFecha}
+                  maxDate={new Date()}
+                  renderMonthCell={renderCurrentMonthCell}
+                  renderYearCell={renderCurrentYearCell}
+                  placeholder={modoFecha === 'month' ? 'Seleccione mes y año' : 'Seleccione la fecha'}
                   cleaner
                   inputReadOnly
                   inputDateFormat={(date: Date) => {
@@ -221,11 +274,17 @@ const MesDiaModal: React.FC<UsuMDModalProps> = ({ visible, setVisible }) => {
                     const day = String(d.getDate()).padStart(2, '0')
                     const month = String(d.getMonth() + 1).padStart(2, '0')
                     const year = d.getFullYear()
-                    return `${day}/${month}/${year}`
+                    return modoFecha === 'month' ? `${month}/${year}` : `${day}/${month}/${year}`
                   }}
                   inputDateParse={(val: string | Date) => {
                     if (val instanceof Date) return val
                     if (typeof val === 'string') {
+                      if (modoFecha === 'month') {
+                        const matchM = val.match(/^(\d{1,2})[/-](\d{4})/)
+                        if (matchM) {
+                          return new Date(Number(matchM[2]), Number(matchM[1]) - 1, 1, 12, 0, 0)
+                        }
+                      }
                       const match = val.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/)
                       if (match) {
                         return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]), 12, 0, 0)
@@ -242,11 +301,11 @@ const MesDiaModal: React.FC<UsuMDModalProps> = ({ visible, setVisible }) => {
                       return
                     }
                     if (typeof val === 'string') {
-                      const match = val.match(/^(\d{4})-(\d{2})-(\d{2})/)
+                      const match = val.match(/^(\d{4})-(\d{2})(?:-(\d{2}))?/)
                       if (match) {
                         setAnoRegistro(String(Number(match[1])))
                         setMesRegistro(String(Number(match[2])))
-                        setDiaRegistro(String(Number(match[3])))
+                        setDiaRegistro(modoFecha === 'day' && match[3] ? String(Number(match[3])) : '')
                         return
                       }
                     }
@@ -254,13 +313,22 @@ const MesDiaModal: React.FC<UsuMDModalProps> = ({ visible, setVisible }) => {
                       const d = val.getHours() >= 18 ? new Date(val.getTime() + 6 * 3600 * 1000) : val
                       setAnoRegistro(String(d.getFullYear()))
                       setMesRegistro(String(d.getMonth() + 1))
-                      setDiaRegistro(String(d.getDate()))
+                      setDiaRegistro(modoFecha === 'day' ? String(d.getDate()) : '')
                       return
                     }
                     if (formatted) {
+                      if (modoFecha === 'month') {
+                        const matchM = formatted.match(/^(\d{1,2})[/-](\d{4})/)
+                        if (matchM) {
+                          setMesRegistro(String(Number(matchM[1])))
+                          setAnoRegistro(matchM[2])
+                          setDiaRegistro('')
+                          return
+                        }
+                      }
                       const match = formatted.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/)
                       if (match) {
-                        setDiaRegistro(String(Number(match[1])))
+                        setDiaRegistro(modoFecha === 'day' ? String(Number(match[1])) : '')
                         setMesRegistro(String(Number(match[2])))
                         setAnoRegistro(match[3])
                       }
@@ -282,9 +350,9 @@ const MesDiaModal: React.FC<UsuMDModalProps> = ({ visible, setVisible }) => {
                     }}
                     disabled={
                       isLoading ||
-                      !diaRegistro ||
                       !mesRegistro ||
-                      !anoRegistro
+                      !anoRegistro ||
+                      (modoFecha === 'day' && !diaRegistro)
                     }                  >
                     {isLoading ? (
                       <>
@@ -320,23 +388,26 @@ const MesDiaModal: React.FC<UsuMDModalProps> = ({ visible, setVisible }) => {
               Usuarios Activos Registrados
             </span>
             <span className="text-body-secondary small">
-              Total recibidos: <strong>{usuarios.length}</strong>
+              Total registrados: <strong>{usuarios.length}</strong>
             </span>
           </CCardHeader>
           <CCardBody className="p-0">
             <CSmartTable
               key={tableKey}
-              activePage={1}
+              activePage={paginaActual}
+              itemsPerPage={itemsPorPagina}
+              onActivePageChange={(page) => setPaginaActual(page)}
+              onFilteredItemsChange={(items) => setTotalFiltrados(items.length)}
               columns={columns}
               columnSorter
               tableFilter={haBuscado && !isLoading && usuarios.length > 0}
-              tableFilterLabel="Buscar:"
+              tableFilterLabel="Filter:"
               tableFilterPlaceholder="Buscar en la tabla..."
               loading={isLoading}
               cleaner
               items={tableItems}
-              itemsPerPage={60}
               pagination
+              paginationProps={{ align: 'end', className: 'mt-3 mb-4' } as any}
               noItemsLabel={
                 isLoading
                   ? 'Cargando usuarios activos...'
@@ -420,11 +491,10 @@ const MesDiaModal: React.FC<UsuMDModalProps> = ({ visible, setVisible }) => {
                   return (
                     <td>
                       <span
-                        className={`badge font-monospace ${
-                          esActiva
-                            ? 'bg-success-subtle text-success border border-success-subtle'
-                            : 'bg-danger-subtle text-danger border border-danger-subtle'
-                        }`}
+                        className={`badge font-monospace ${esActiva
+                          ? 'bg-success-subtle text-success border border-success-subtle'
+                          : 'bg-danger-subtle text-danger border border-danger-subtle'
+                          }`}
                       >
                         {item.estadoInscripcion}
                       </span>
@@ -447,7 +517,8 @@ const MesDiaModal: React.FC<UsuMDModalProps> = ({ visible, setVisible }) => {
       </CModalBody>
       <CModalFooter className="d-flex justify-content-between align-items-center">
         <div className="text-body-secondary small">
-          Mostrando <strong>{usuarios.length}</strong> registro(s)
+          Mostrando {mostrando} de {totalRegistros} registro(s) (Página{' '}
+          {paginaActual} de {totalPaginas})
         </div>
         <div className="d-flex gap-2">
           <CButton size="sm" color="danger" variant="outline" className="hover:text-white shadow-sm" onClick={handleClose} disabled={isLoading}>

@@ -101,6 +101,7 @@ const Dashboard = () => {
           <ChartBarExample
             nuevos={nuevosData}
             renovaciones={renovacionesData}
+            meses={meses}
             loading={loadingUsuarios}
             selectedYear={selectedYear}
             selectedMonth={selectedMonth}
@@ -116,6 +117,7 @@ const Dashboard = () => {
           nuevosPorMes={nuevosData}
           renovacionesPorMes={renovacionesData}
           totalPorMes={calcTotalPorMes}
+          meses={meses}
           loading={loadingUsuarios}
         />
       </div>
@@ -150,6 +152,7 @@ const Dashboard = () => {
             <CCardBody className="p-3">
               <ChartLineExample
                 data={prestamosData}
+                meses={meses}
                 loading={loadingPrestamos}
                 selectedMonth={selectedMonth}
                 selectedYear={selectedYear}

@@ -91,6 +91,11 @@ export const Anio = async (params?: any) => {
     return data;
 };
 
+export const ExtensionesPrestamos = async (params?: any) => {
+    const { data } = await apiClient.get(`${API_BASE_URL_PRESTAMOS}/extensiones`, { params });
+    return data;
+};
+
 // ==========================================================================
 // ==========================================================================
 // PATH REPORTES DE USUARIOS /reportes/usuarios
@@ -117,3 +122,14 @@ export const buscarPrestamos = async (busqueda: string = '', page: number = 1) =
     const { data } = await apiClient.get(`${API_BASE_URL_PRESTAMOS}/buscar`, { params });
     return data;
 };
+
+
+
+// DESCARGAR EXCEL DE LOS REPORTES DE PRESTAMOS
+ export const DescargarReporteExcelPrestamos = async (archivo: string) => {
+  const { data } = await apiClient.get(
+    `${API_BASE_URL_PRESTAMOS}/reportes/descargar/${encodeURIComponent(archivo)}`,
+    { responseType: 'blob' },
+  )
+  return data
+}

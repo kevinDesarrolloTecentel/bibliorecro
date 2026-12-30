@@ -10,7 +10,10 @@ import { usePermissions, marcarCambioPermisos } from '@/hooks/auth/usePermission
 import useAuth from '@/hooks/auth/useAuth'
 import { parseApiErrors, showErrorAlert } from '@/utils/errors'
 
-export const useRolesUsuariosMatriz = (_rolesList: AdminRol[] = [], fetchRoles?: () => Promise<void>) => {
+export const useRolesUsuariosMatriz = (
+  rolesList: AdminRol[] = [],
+  fetchRoles?: () => Promise<void>,
+) => {
   const { user } = useAuth()
   const { canDoAction, verificarAccionEnServidor } = usePermissions()
 
@@ -87,6 +90,30 @@ export const useRolesUsuariosMatriz = (_rolesList: AdminRol[] = [], fetchRoles?:
       fetchRoles ? fetchRoles() : Promise.resolve(),
     ])
   }, [fetchUsuarios, fetchRoles])
+
+  const rolesDisponibles = useMemo<AdminRol[]>(() => {
+    if (rolesList && rolesList.length > 0) {
+      return rolesList
+    }
+    const rolesMap = new Map<number, AdminRol>()
+    usuarios.forEach((u: AdminUsuario) => {
+      if (Array.isArray(u.ROLES)) {
+        u.ROLES.forEach((r: AdminRol) => {
+          const id = Number(r?.ID_ROL)
+          if (id > 0 && !rolesMap.has(id)) {
+            rolesMap.set(id, {
+              ID_ROL: id,
+              NOMBRE_ROL: r.NOMBRE_ROL,
+              NIVEL_ROL: r.NIVEL_ROL,
+            })
+          }
+        })
+      }
+    })
+    return Array.from(rolesMap.values()).sort(
+      (a, b) => Number(a.NIVEL_ROL ?? 999) - Number(b.NIVEL_ROL ?? 999),
+    )
+  }, [rolesList, usuarios])
 
   const isRolAsignado = useCallback((usuarioId: number, rolId: number): boolean => {
     return Boolean(userRolesMap[usuarioId]?.has(rolId))
@@ -197,7 +224,7 @@ export const useRolesUsuariosMatriz = (_rolesList: AdminRol[] = [], fetchRoles?:
 
       // Sincronizar inmediatamente en Redux (lista de usuarios y usuarioSeleccionado)
       const updatedRolesObjects: AdminRol[] = cleanRolesArray
-        .map((rId) => _rolesList.find((r) => Number(r.ID_ROL) === rId))
+        .map((rId) => rolesDisponibles.find((r) => Number(r.ID_ROL) === rId))
         .filter(Boolean) as AdminRol[]
 
       dispatch(actualizarRolesUsuario({ idUsuario: usuarioId, roles: updatedRolesObjects }))
@@ -221,7 +248,7 @@ export const useRolesUsuariosMatriz = (_rolesList: AdminRol[] = [], fetchRoles?:
     } finally {
       setSavingUserId(null)
     }
-  }, [userRolesMap, user, canCheckboxRoles, _rolesList, dispatch, fetchUsuarios])
+  }, [userRolesMap, user, canCheckboxRoles, rolesDisponibles, dispatch, fetchUsuarios])
 
   // Filtrado de usuarios por búsqueda
   const usuariosFiltrados = useMemo(() => {
@@ -237,6 +264,7 @@ export const useRolesUsuariosMatriz = (_rolesList: AdminRol[] = [], fetchRoles?:
   return {
     usuarios,
     usuariosFiltrados,
+    rolesDisponibles,
     userRolesMap,
     loadingUsuarios,
     savingUserId,

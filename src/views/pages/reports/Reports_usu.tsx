@@ -1,15 +1,18 @@
 import {
   cilArrowRight,
-  cilBadge,
-  cilCalendar,
   cilCalendarCheck,
   cilCloudDownload,
   cilFilter,
-  cilHistory,
+  cilStar,
+  cilBook,
+  cilPlus,
   cilLockLocked,
   cilPeople,
   cilUserFollow,
-  cilChartPie
+  cilChartPie,
+  cilWarning,
+  cilReload,
+  cilBan,
 } from "@coreui/icons"
 import CIcon from "@coreui/icons-react"
 import { CButton, CCard, CCardBody, CCol, CRow } from "@coreui/react-pro"
@@ -21,6 +24,9 @@ import MDAModal from "@/components/reportesModals/Usuarios/RenoDMA"
 import MejoresUModal from "@/components/reportesModals/Usuarios/MejoresUsu"
 import UsuNuevoModal from "@/components/reportesModals/Usuarios/UsuNuevos"
 import LibroUModal from "@/components/reportesModals/Usuarios/LibrosUsu"
+import SancionadasModal from "@/components/reportesModals/Usuarios/SancionadasModal"
+import PendientesRenovacionModal from "@/components/reportesModals/Usuarios/PendientesRenovacionModal"
+import VetadasModal from "@/components/reportesModals/Usuarios/VetadasModal"
 import { usePermissions } from "@/hooks/auth/usePermissions"
 
 const Report_usu = () => {
@@ -32,6 +38,9 @@ const Report_usu = () => {
   const [visibleMejores, setVisibleMejores] = useState(false)
   const [visibleHistLib, setVisibleHistLib] = useState(false)
   const [visibleNuevos, setVisibleNuevos] = useState(false)
+  const [visibleSancionadas, setVisibleSancionadas] = useState(false)
+  const [visiblePendientesRenovacion, setVisiblePendientesRenovacion] = useState(false)
+  const [visibleVetadas, setVisibleVetadas] = useState(false)
 
   const userReports = [
     {
@@ -43,7 +52,7 @@ const Report_usu = () => {
       color: "#FE9A37",
       bgLight: "rgba(254, 154, 55, 0.12)",
       description:
-        "Personaliza tu análisis al ingresar la edad deseada y obtén un informe detallado sobre la distribución de usuarios en diferentes rangos de edad y género.",
+        "Personaliza tu análisis seleccionando el rango de edad y género para consultar los usuarios inscritos y exportar su detalle.",
       onOpen: () => setVisibleEG(true),
     },
     {
@@ -55,7 +64,7 @@ const Report_usu = () => {
       color: "#10b981",
       bgLight: "rgba(16, 185, 129, 0.12)",
       description:
-        "Personaliza tu análisis al ingresar el año y obtén un informe detallado sobre la concurrencia y distribución de usuarios activos en el sistema.",
+        "Personaliza tu análisis ingresando el año para consultar el listado de usuarios activos registrados en el sistema.",
       onOpen: () => setVisibleAct(true),
     },
     {
@@ -67,7 +76,7 @@ const Report_usu = () => {
       color: "#3b82f6",
       bgLight: "rgba(59, 130, 246, 0.12)",
       description:
-        "Personaliza tu análisis al ingresar el mes y día específicos y obtén un informe detallado sobre la asistencia y uso de servicios bibliotecarios.",
+        "Personaliza tu análisis por mes o día exacto para consultar los usuarios activos registrados en esa fecha.",
       onOpen: () => setVisibleMD(true),
     },
     {
@@ -79,7 +88,7 @@ const Report_usu = () => {
       color: "#8b5cf6",
       bgLight: "rgba(139, 92, 246, 0.12)",
       description:
-        "Personaliza tu análisis por fecha para obtener el informe detallado sobre las renovaciones de registros y carnetización por día, mes y año.",
+        "Personaliza tu análisis por mes o día exacto para consultar las renovaciones de inscripción registradas en ese período.",
       onOpen: () => setVisibleAMD(true),
     },
     {
@@ -87,93 +96,81 @@ const Report_usu = () => {
       title: "Ranking de los Mejores Usuarios",
       filtroInfo: "Filtro por Año",
       action: "btn_ranking_usuarios",
-      icon: cilBadge,
+      icon: cilStar,
       color: "#f59e0b",
       bgLight: "rgba(245, 158, 11, 0.12)",
       description:
-        "Personaliza tu análisis al ingresar el año y obtén un informe detallado con el ranking de los usuarios más activos y con mayor índice de lectura.",
+        "Personaliza tu análisis ingresando el año para consultar el ranking de usuarios según la cantidad de préstamos realizados.",
       onOpen: () => setVisibleMejores(true),
-    },
-    {
-      id: "historial_libros",
-      title: "Historial de Libros por Usuario",
-      filtroInfo: "Filtro por Cédula",
-      action: "btn_libros_usuario",
-      icon: cilHistory,
-      color: "#06b6d4",
-      bgLight: "rgba(6, 182, 212, 0.12)",
-      description:
-        "Consulta el registro histórico de libros prestados, devueltos y consultados por cada usuario en los diferentes periodos de atención.",
-      onOpen: () => setVisibleHistLib(true),
     },
     {
       id: "nuevos",
       title: "Nuevos Usuarios en el Sistema",
       filtroInfo: "Filtro por Día, Mes y Año",
       action: "btn_nuevos_usuarios",
-      icon: cilCalendar,
-      color: "#f43f5e",
-      bgLight: "rgba(244, 63, 94, 0.12)",
+      icon: cilPlus,
+      color: "#6366f1",
+      bgLight: "rgba(99, 102, 241, 0.12)",
       description:
-        "Informe detallado sobre las nuevas altas e incorporaciones de lectores registradas en el sistema por día, mes y año.",
+        "Personaliza tu análisis por mes o día exacto para consultar los nuevos usuarios registrados en el sistema.",
       onOpen: () => setVisibleNuevos(true),
     },
+
+    {
+      id: "pendientes_renovacion",
+      title: "Usuarios Pendientes de Renovación",
+      filtroInfo: "Filtro por Año",
+      action: "btn_usuarios_pendiente_renovacion",
+      icon: cilReload,
+      color: "#14b8a6",
+      bgLight: "rgba(20, 184, 166, 0.12)",
+      description:
+        "Personaliza tu análisis ingresando el año para consultar los usuarios pendientes de renovación registrados en el sistema.",
+      onOpen: () => setVisiblePendientesRenovacion(true),
+    },
+
+    {
+      id: "historial_libros",
+      title: "Historial de Libros por Usuario",
+      filtroInfo: "Filtro por Cédula o Pasaporte",
+      action: "btn_libros_usuario",
+      icon: cilBook,
+      color: "#06b6d4",
+      bgLight: "rgba(6, 182, 212, 0.12)",
+      description:
+        "Personaliza tu análisis ingresando la cédula o pasaporte del usuario para consultar su historial de libros prestados y devueltos.",
+      onOpen: () => setVisibleHistLib(true),
+    },
+
+    {
+      id: "sancionados",
+      title: "Usuarios Sancionados",
+      filtroInfo: "Filtro por Año",
+      action: "btn_usuarios_sancionados",
+      icon: cilWarning,
+      color: "#ef4444",
+      bgLight: "rgba(239, 68, 68, 0.12)",
+      description:
+        "Personaliza tu análisis ingresando el año para consultar los usuarios sancionados y el detalle de sus sanciones registradas.",
+      onOpen: () => setVisibleSancionadas(true),
+    },
+    {
+      id: "vetados",
+      title: "Usuarios Vetados de por Vida",
+      filtroInfo: "Listado General",
+      action: "btn_usuarios_vetados",
+      icon: cilBan,
+      color: "#b91c1c",
+      bgLight: "rgba(185, 28, 28, 0.12)",
+      description:
+        "Consulta el listado completo de usuarios sancionados con veto permanente y el motivo registrado.",
+      onOpen: () => setVisibleVetadas(true),
+    },
+
   ]
 
   return (
     <div className="pb-4">
-      {/* Estilos encapsulados para las tarjetas y microinteracciones */}
-      <style>{`
-        .report-card-premium {
-          position: relative;
-          overflow: hidden;
-          border-radius: 16px;
-          transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-                      box-shadow 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-                      border-color 0.28s ease;
-          background: var(--cui-card-bg, #ffffff);
-          border: 1px solid rgba(0, 0, 0, 0.07);
-        }
-        .report-card-premium:hover {
-          transform: translateY(-6px);
-          box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.12), 0 4px 8px -2px rgba(0, 0, 0, 0.04);
-          border-color: rgba(0, 0, 0, 0.15);
-        }
-        .report-accent-bar {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          height: 4px;
-          transition: height 0.25s ease, opacity 0.25s ease;
-        }
-        .report-card-premium:hover .report-accent-bar {
-          height: 6px;
-        }
-        .report-icon-container {
-          width: 52px;
-          height: 52px;
-          border-radius: 14px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: transform 0.25s ease;
-        }
-        .report-card-premium:hover .report-icon-container {
-          transform: scale(1.08);
-        }
-        .report-btn-action {
-          transition: all 0.2s ease;
-          font-weight: 600;
-          border-radius: 10px;
-        }
-        .report-btn-action:hover .report-arrow-icon {
-          transform: translateX(4px);
-        }
-        .report-arrow-icon {
-          transition: transform 0.2s ease;
-        }
-      `}</style>
 
       {/* Encabezado del Módulo */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
@@ -280,6 +277,15 @@ const Report_usu = () => {
       <MejoresUModal visible={visibleMejores} setVisible={setVisibleMejores} />
       <LibroUModal visible={visibleHistLib} setVisible={setVisibleHistLib} />
       <UsuNuevoModal visible={visibleNuevos} setVisible={setVisibleNuevos} />
+      <SancionadasModal visible={visibleSancionadas} setVisible={setVisibleSancionadas} />
+      <PendientesRenovacionModal
+        visible={visiblePendientesRenovacion}
+        setVisible={setVisiblePendientesRenovacion}
+      />
+      <VetadasModal
+        visible={visibleVetadas}
+        setVisible={setVisibleVetadas}
+      />
     </div>
   )
 }

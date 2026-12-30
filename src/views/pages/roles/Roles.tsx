@@ -133,7 +133,10 @@ export const Roles = () => {
         isAccionAsignada={permisos.isAccionAsignada}
         canModificarAcciones={permisos.canModificarAcciones}
         canVerAccionesPorRol={permisos.canVerAccionesPorRol}
+        canHabilitarTodasAcciones={permisos.canHabilitarTodasAcciones}
+        canDeshabilitarTodasAcciones={permisos.canDeshabilitarTodasAcciones}
         onToggleAccion={permisos.handleConfirmarCambioAccion}
+        onToggleTodasAcciones={permisos.handleConfirmarCambioTodasAcciones}
       />
 
       {/* Encabezado estándar con el mismo diseño que Renovaciones y Reportes */}
@@ -186,7 +189,7 @@ export const Roles = () => {
              <span>Matriz de Permisos</span>
           </span>
           <span className="text-body-secondary small">
-            Total roles registrados: <strong>{userState.roles.length}</strong>
+            Total registrados: <strong>{userState.roles.length}</strong>
           </span>
         </CCardHeader>
         <CCardBody className="p-0">

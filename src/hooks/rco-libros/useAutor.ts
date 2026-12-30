@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import Swal from 'sweetalert2'
 import { Autor } from '@/models/rco/autor.model'
 import { ActualizarAutorLib, EliminarAutorLib, Autores, NuevoAutorLib } from '@/Service/rco/AutorLib'
+import { clearCatalogosCache } from './useCatalogosLibros'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import { RootState, AppDispatch } from '@/store'
 import {
@@ -66,6 +67,7 @@ export const useAutor = ({
 
   const searchDebounceRef = useRef<NodeJS.Timeout | null>(null)
   const isFirstRender = useRef(true)
+  const skipNextDebounceRef = useRef(false)
 
   const [nombreAutor, setNombreAutor] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -162,12 +164,16 @@ export const useAutor = ({
       isFirstRender.current = false
       return
     }
+    if (skipNextDebounceRef.current) {
+      skipNextDebounceRef.current = false
+      return
+    }
 
     if (searchDebounceRef.current) {
       clearTimeout(searchDebounceRef.current)
     }
     searchDebounceRef.current = setTimeout(() => {
-      fetchAutores(1, busquedaAutor, true)
+      fetchAutores(1, busquedaAutor, false)
     }, 400)
 
     return () => {
@@ -180,14 +186,21 @@ export const useAutor = ({
   const handlePageChange = useCallback(
     (page: number) => {
       if (page >= 1 && page <= totalPaginas && page !== paginaActual) {
-        fetchAutores(page, busquedaAutor, true)
+        fetchAutores(page, busquedaAutor, false)
       }
     },
     [fetchAutores, busquedaAutor, totalPaginas, paginaActual],
   )
 
   const handleRecargar = useCallback(async () => {
-    setBusquedaAutor('')
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current)
+      searchDebounceRef.current = null
+    }
+    setBusquedaAutor((prev) => {
+      if (prev !== '') skipNextDebounceRef.current = true
+      return ''
+    })
     dispatch(setAutorSeleccionado(null))
     await fetchAutores(1, '', false)
   }, [fetchAutores, dispatch])
@@ -311,6 +324,7 @@ export const useAutor = ({
         if (autorEnEdicion) {
           const id = autorEnEdicion.ID_AUTOR ?? autorEnEdicion.id
           await ActualizarAutorLib(id, payload)
+          clearCatalogosCache()
 
           Swal.fire({
             icon: 'success',
@@ -330,6 +344,7 @@ export const useAutor = ({
           }
         } else {
           const res = await NuevoAutorLib(payload)
+          clearCatalogosCache()
 
           Swal.fire({
             icon: 'success',
@@ -431,6 +446,7 @@ export const useAutor = ({
 
         try {
           await EliminarAutorLib(id)
+          clearCatalogosCache()
           Swal.fire({
             icon: 'success',
             title: '¡Autor eliminado!',

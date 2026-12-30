@@ -27,9 +27,10 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
   const canCheckboxPermisos = canDoAction('btn_checkbox_permisos')
   const canModificarAcciones = canVerAcciones && canDoAction('btn_modificar_acciones')
   const canVerAccionesPorRol = canDoAction('btn_ver_acciones_por_rol')
+  const canHabilitarTodasAcciones = canDoAction('btn_habilitar_todas_acciones')
+  const canDeshabilitarTodasAcciones = canDoAction('btn_deshabilitar_todas_acciones')
 
   const catalogo = useSelector((state: RootState) => state.admin.catalogo)
-  const rolSeleccionado = useSelector((state: RootState) => state.admin.rolSeleccionado)
 
   // Las acciones se extraen directamente del catálogo completo sin requerir una petición adicional
   const allAcciones = useMemo<AdminPermisoAccion[]>(() => {
@@ -39,7 +40,6 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
   const [matrix, setMatrix] = useState<Record<number, number[]>>({})
   const [accionesMatrix, setAccionesMatrix] = useState<Record<number, number[]>>({})
   const [loadingMatriz, setLoadingMatriz] = useState<boolean>(true)
-  const [modifiedRoleIds, setModifiedRoleIds] = useState<Set<number>>(new Set())
   const [errorPermisos, setErrorPermisos] = useState<string | null>(null)
   const isFetchingPermisosRef = useRef<boolean>(false)
 
@@ -75,23 +75,6 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
     setModalAccionesVisible(false)
     setPantallaSeleccionada(null)
   }, [])
-
-  // Lista plana de todas las pantallas
-  const allPantallas = useMemo<AdminPermiso[]>(() => {
-    return catalogo.flatMap((m) => m.PANTALLAS)
-  }, [catalogo])
-
-  // Lista plana de todos los IDs de pantallas
-  const allPantallasIds = useMemo<number[]>(() => {
-    return allPantallas.map((p) => Number(p.ID_PERMISO))
-  }, [allPantallas])
-
-  // Métricas generales
-  const totalPantallas = allPantallasIds.length
-  const totalClusters = catalogo.length
-  const modulosNombres = useMemo<string[]>(() => {
-    return catalogo.map((m) => m.MODULO)
-  }, [catalogo])
 
   // Cargar catálogo de pantallas y módulos desde la base de datos
   const cargarCatalogo = useCallback(async () => {
@@ -185,7 +168,6 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
 
       setMatrix(newMatrix)
       setAccionesMatrix(newAccionesMatrix)
-      setModifiedRoleIds(new Set())
 
       if (roles && roles.length > 0) {
         dispatch(setRolSeleccionado(roles[0]))
@@ -236,53 +218,6 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
       return list.includes(idAccion)
     },
     [accionesMatrix],
-  )
-
-  // Helper para obtener las acciones de una pantalla específica
-  const getAccionesDePantalla = useCallback(
-    (idPermiso: number): AdminPermisoAccion[] => {
-      return allAcciones.filter((a) => Number(a.ID_PERMISO) === Number(idPermiso))
-    },
-    [allAcciones],
-  )
-
-  // Cantidad de permisos asignados a un rol
-  const getRolPermisosCount = useCallback(
-    (rolId: number): number => {
-      return (matrix[rolId] || []).length
-    },
-    [matrix],
-  )
-
-  // Verifica si el rol tiene todas las pantallas del sistema
-  const isRolCompleto = useCallback(
-    (rolId: number): boolean => {
-      if (allPantallasIds.length === 0) return false
-      const perms = matrix[rolId] || []
-      return allPantallasIds.every((id) => perms.includes(id))
-    },
-    [matrix, allPantallasIds],
-  )
-
-  // Verifica si todas las pantallas de un módulo están asignadas al rol
-  const isModuloCompleto = useCallback(
-    (rolId: number, modulo: CatalogoModulo): boolean => {
-      if (!modulo.PANTALLAS || modulo.PANTALLAS.length === 0) return false
-      const perms = matrix[rolId] || []
-      return modulo.PANTALLAS.every((p) => perms.includes(Number(p.ID_PERMISO)))
-    },
-    [matrix],
-  )
-
-  // Verifica si un módulo está parcialmente seleccionado
-  const isModuloParcial = useCallback(
-    (rolId: number, modulo: CatalogoModulo): boolean => {
-      if (!modulo.PANTALLAS || modulo.PANTALLAS.length === 0) return false
-      const perms = matrix[rolId] || []
-      const seleccionadas = modulo.PANTALLAS.filter((p) => perms.includes(Number(p.ID_PERMISO))).length
-      return seleccionadas > 0 && seleccionadas < modulo.PANTALLAS.length
-    },
-    [matrix],
   )
 
   // Confirmar y alternar pantalla individual en la tabla principal con SweetAlert inmediata
@@ -441,14 +376,16 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
   )
 
   // Confirmar y alternar acción/botón individual para un rol con SweetAlert
-  const handleConfirmarCambioAccion = useCallback(
-    async (
+  // Helper compartido para validar permisos y persistir acciones de un rol
+  const validarCambioAcciones = useCallback(
+    (
       rolId: number,
       nombreRol: string,
-      accion: AdminPermisoAccion,
       pantalla: AdminPermiso,
+      intentaDeshabilitar: boolean,
+      tienePermisoAccion: boolean = canModificarAcciones,
     ) => {
-      if (!canModificarAcciones) {
+      if (!tienePermisoAccion) {
         Swal.fire({
           icon: 'error',
           title: 'Acceso Denegado',
@@ -456,15 +393,10 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
           confirmButtonColor: '#dc3545',
           confirmButtonText: 'Entendido',
         })
-        return
+        return false
       }
 
-      const accionIdNum = Number(accion.ID_ACCION)
-      const pantallaIdNum = Number(pantalla.ID_PERMISO)
-      const currentAcciones = accionesMatrix[rolId] || []
-      const isCurrentlyActive = currentAcciones.includes(accionIdNum)
-
-      if (isCurrentlyActive && checkIsAdminRol(rolId)) {
+      if (intentaDeshabilitar && checkIsAdminRol(rolId)) {
         Swal.fire({
           icon: 'warning',
           title: 'Acción protegida',
@@ -472,6 +404,107 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
           confirmButtonColor: '#044c8c',
           confirmButtonText: 'Entendido',
         })
+        return false
+      }
+
+      const rolObj = rolesList.find((r: AdminRol) => Number(r.ID_ROL) === Number(rolId))
+      const nivelRol = Number(rolObj?.NIVEL_ROL ?? 0)
+      const esRutaAdmin = String(pantalla?.PATH_PERMISO || '')
+        .trim()
+        .toLowerCase()
+        .startsWith(MENU_PATHS.ADMINISTRACION_MENU_PATH)
+
+      if (esRutaAdmin && nivelRol !== 1 && nivelRol !== 2) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Permiso restringido',
+          text: `Las acciones de Administración solo pueden modificarse para roles de Nivel 1 y Nivel 2 (${nombreRol} es Nivel ${nivelRol}).`,
+          confirmButtonColor: '#044c8c',
+          confirmButtonText: 'Entendido',
+        })
+        return false
+      }
+
+      return true
+    },
+    [canModificarAcciones, checkIsAdminRol, rolesList],
+  )
+
+  const persistirAccionesRol = useCallback(
+    async (
+      rolId: number,
+      nuevasPantallas: number[],
+      updatedAcciones: number[],
+      successTitle: string,
+      successText: string,
+      accionPermiso: string = 'btn_modificar_acciones',
+    ) => {
+      const accionesValidas = updatedAcciones.filter((accId) => {
+        const accObj = allAcciones.find((a) => Number(a.ID_ACCION) === accId)
+        return accObj && nuevasPantallas.includes(Number(accObj.ID_PERMISO))
+      })
+
+      const tienePermiso = await verificarAccionEnServidor(accionPermiso)
+      if (!tienePermiso) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Acceso Denegado',
+          text: 'No tienes permisos para modificar acciones.',
+          confirmButtonColor: '#dc3545',
+          confirmButtonText: 'Entendido',
+        })
+        return
+      }
+
+      try {
+        await guardarPermisosRol(rolId, {
+          PANTALLAS: nuevasPantallas,
+          ACCIONES: accionesValidas,
+        })
+
+        setAccionesMatrix((prev) => ({
+          ...prev,
+          [rolId]: accionesValidas,
+        }))
+        setMatrix((prev) => ({
+          ...prev,
+          [rolId]: nuevasPantallas,
+        }))
+
+        marcarCambioPermisos()
+
+        Swal.fire({
+          icon: 'success',
+          title: successTitle,
+          text: successText,
+          timer: 2000,
+          showConfirmButton: false,
+        })
+      } catch (error: any) {
+        console.error('[usePermisosMatriz] Error al actualizar acción:', error)
+        const { title, messages } = parseApiErrors(
+          error,
+          'Ocurrió un error al persistir el cambio en el servidor.',
+        )
+        showErrorAlert(title, messages)
+      }
+    },
+    [allAcciones, verificarAccionEnServidor],
+  )
+
+  const handleConfirmarCambioAccion = useCallback(
+    async (
+      rolId: number,
+      nombreRol: string,
+      accion: AdminPermisoAccion,
+      pantalla: AdminPermiso,
+    ) => {
+      const accionIdNum = Number(accion.ID_ACCION)
+      const pantallaIdNum = Number(pantalla.ID_PERMISO)
+      const currentAcciones = accionesMatrix[rolId] || []
+      const isCurrentlyActive = currentAcciones.includes(accionIdNum)
+
+      if (!validarCambioAcciones(rolId, nombreRol, pantalla, isCurrentlyActive)) {
         return
       }
 
@@ -503,23 +536,14 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
         ? currentAcciones.filter((id) => id !== accionIdNum)
         : Array.from(new Set([...currentAcciones, accionIdNum]))
 
-      // Identificar si la acción actual es "Ver Acciones" o "Modificar Acciones"
       const codigoActual = String(accion.CODIGO_ACCION || '').trim().toLowerCase()
-
-      const esVerAcciones =
-        codigoActual === 'btn_ver_acciones'
-
-      const esModificarAcciones =
-        codigoActual === 'btn_modificar_acciones'
-
       let mensajeExtra = ''
 
-      // REGLA 1: Si se DESHABILITA "Ver Acciones", también se DESHABILITA automáticamente "Modificar Acciones"
-      if (isCurrentlyActive && esVerAcciones) {
-        const accionModObj = allAcciones.find((a) => {
-          const c = String(a.CODIGO_ACCION || '').trim().toLowerCase()
-          return c === 'btn_modificar_acciones'
-        })
+      //Si se DESHABILITA "Ver Acciones", también se DESHABILITA automáticamente "Modificar Acciones"
+      if (isCurrentlyActive && codigoActual === 'btn_ver_acciones') {
+        const accionModObj = allAcciones.find(
+          (a) => String(a.CODIGO_ACCION || '').trim().toLowerCase() === 'btn_modificar_acciones',
+        )
         if (accionModObj) {
           const modId = Number(accionModObj.ID_ACCION)
           updatedAcciones = updatedAcciones.filter((id) => id !== modId)
@@ -527,12 +551,11 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
         }
       }
 
-      // REGLA 2: Si se HABILITA "Modificar Acciones", también se HABILITA automáticamente "Ver Acciones"
-      if (!isCurrentlyActive && esModificarAcciones) {
-        const accionVerObj = allAcciones.find((a) => {
-          const c = String(a.CODIGO_ACCION || '').trim().toLowerCase()
-          return c === 'btn_ver_acciones'
-        })
+      // Si se HABILITA "Modificar Acciones", también se HABILITA automáticamente "Ver Acciones"
+      if (!isCurrentlyActive && codigoActual === 'btn_modificar_acciones') {
+        const accionVerObj = allAcciones.find(
+          (a) => String(a.CODIGO_ACCION || '').trim().toLowerCase() === 'btn_ver_acciones',
+        )
         if (accionVerObj) {
           const verId = Number(accionVerObj.ID_ACCION)
           updatedAcciones = Array.from(new Set([...updatedAcciones, verId]))
@@ -540,59 +563,83 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
         }
       }
 
-      // Regla backend: Solo enviar IDs de acciones cuyas pantallas estén en nuevasPantallas
-      const accionesValidas = updatedAcciones.filter((accId) => {
-        const accObj = allAcciones.find((a) => Number(a.ID_ACCION) === accId)
-        return accObj && nuevasPantallas.includes(Number(accObj.ID_PERMISO))
-      })
+      await persistirAccionesRol(
+        rolId,
+        nuevasPantallas,
+        updatedAcciones,
+        isCurrentlyActive ? 'Acción deshabilitada' : 'Acción habilitada',
+        `La acción "${accion.NOMBRE_ACCION}" fue actualizada para ${nombreRol}${mensajeExtra}.`,
+      )
+    },
+    [accionesMatrix, matrix, allAcciones, validarCambioAcciones, persistirAccionesRol],
+  )
 
-      const tienePermiso = await verificarAccionEnServidor('btn_modificar_acciones')
-      if (!tienePermiso) {
-        Swal.fire({
-          icon: 'error',
-          title: 'Acceso Denegado',
-          text: 'No tienes permisos para modificar acciones.',
-          confirmButtonColor: '#dc3545',
-          confirmButtonText: 'Entendido',
-        })
+  const handleConfirmarCambioTodasAcciones = useCallback(
+    async (
+      rolId: number,
+      nombreRol: string,
+      acciones: AdminPermisoAccion[],
+      pantalla: AdminPermiso,
+      habilitar: boolean,
+    ) => {
+      if (!acciones || acciones.length === 0) return
+      const tienePermisoMasivo = habilitar
+        ? canHabilitarTodasAcciones
+        : canDeshabilitarTodasAcciones
+      if (!validarCambioAcciones(rolId, nombreRol, pantalla, !habilitar, tienePermisoMasivo)) {
         return
       }
 
-      try {
-        await guardarPermisosRol(rolId, {
-          PANTALLAS: nuevasPantallas,
-          ACCIONES: accionesValidas,
-        })
+      const result = await Swal.fire({
+        title: habilitar ? '¿Habilitar todas las acciones?' : '¿Deshabilitar todas las acciones?',
+        html: habilitar
+          ? `¿Estás seguro de habilitar todas las acciones (${acciones.length}) de <b>"${pantalla.NOMBRE_PERMISO}"</b> para el rol <b>"${nombreRol}"</b>?`
+          : `¿Estás seguro de deshabilitar todas las acciones (${acciones.length}) de <b>"${pantalla.NOMBRE_PERMISO}"</b> para el rol <b>"${nombreRol}"</b>?`,
+        icon: habilitar ? 'question' : 'warning',
+        showCancelButton: true,
+        confirmButtonColor: habilitar ? '#044c8c' : '#dc3545',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: habilitar ? 'Sí, habilitar todas' : 'Sí, deshabilitar todas',
+        cancelButtonText: 'Cancelar',
+      })
 
-        // Actualizar estados locales
-        setAccionesMatrix((prev) => ({
-          ...prev,
-          [rolId]: accionesValidas,
-        }))
-        setMatrix((prev) => ({
-          ...prev,
-          [rolId]: nuevasPantallas,
-        }))
+      if (!result.isConfirmed) return
 
-        marcarCambioPermisos()
+      const pantallaIdNum = Number(pantalla.ID_PERMISO)
+      const accionesIds = acciones.map((a) => Number(a.ID_ACCION))
+      const accionesIdsSet = new Set(accionesIds)
+      const currentPantallas = matrix[rolId] || []
+      const currentAcciones = accionesMatrix[rolId] || []
 
-        Swal.fire({
-          icon: 'success',
-          title: isCurrentlyActive ? 'Acción deshabilitada' : 'Acción habilitada',
-          text: `La acción "${accion.NOMBRE_ACCION}" fue actualizada para ${nombreRol}${mensajeExtra}.`,
-          timer: 2000,
-          showConfirmButton: false,
-        })
-      } catch (error: any) {
-        console.error('[usePermisosMatriz] Error al actualizar acción:', error)
-        const { title, messages } = parseApiErrors(
-          error,
-          'Ocurrió un error al persistir el cambio en el servidor.',
-        )
-        showErrorAlert(title, messages)
-      }
+      const nuevasPantallas = habilitar
+        ? currentPantallas.includes(pantallaIdNum)
+          ? currentPantallas
+          : [...currentPantallas, pantallaIdNum]
+        : currentPantallas
+
+      const updatedAcciones = habilitar
+        ? Array.from(new Set([...currentAcciones, ...accionesIds]))
+        : currentAcciones.filter((id) => !accionesIdsSet.has(id))
+
+      await persistirAccionesRol(
+        rolId,
+        nuevasPantallas,
+        updatedAcciones,
+        habilitar ? 'Acciones habilitadas' : 'Acciones deshabilitadas',
+        habilitar
+          ? `Se habilitaron todas las acciones de "${pantalla.NOMBRE_PERMISO}" para ${nombreRol}.`
+          : `Se deshabilitaron todas las acciones de "${pantalla.NOMBRE_PERMISO}" para ${nombreRol}.`,
+        habilitar ? 'btn_habilitar_todas_acciones' : 'btn_deshabilitar_todas_acciones',
+      )
     },
-    [accionesMatrix, matrix, allAcciones, checkIsAdminRol, canModificarAcciones],
+    [
+      accionesMatrix,
+      matrix,
+      canHabilitarTodasAcciones,
+      canDeshabilitarTodasAcciones,
+      validarCambioAcciones,
+      persistirAccionesRol,
+    ],
   )
 
   // Refrescar todos los datos desde el backend
@@ -611,40 +658,25 @@ export const usePermisosMatriz = (rolesList: AdminRol[] = [], fetchRoles?: () =>
 
   return {
     catalogo,
-    matrix,
-    accionesMatrix,
     allAcciones,
-    allPantallas,
-    allPantallasIds,
-    totalPantallas,
-    totalClusters,
-    modulosNombres,
     loadingMatriz,
     errorPermisos,
-    modifiedRoleIds,
-    hasUnsavedChanges: modifiedRoleIds.size > 0,
-    checkIsAdminRol,
     isPermisoAsignado,
     isAccionAsignada,
-    getAccionesDePantalla,
-    isRolCompleto,
-    isModuloCompleto,
-    isModuloParcial,
-    getRolPermisosCount,
     handleConfirmarCambioPermiso,
     handleConfirmarCambioAccion,
+    handleConfirmarCambioTodasAcciones,
     handleRefrescarTodo,
     pantallaSeleccionada,
-    setPantallaSeleccionada,
     modalAccionesVisible,
-    setModalAccionesVisible,
     handleAbrirAcciones,
     handleCerrarAcciones,
     canVerAcciones,
     canCheckboxPermisos,
     canModificarAcciones,
     canVerAccionesPorRol,
-    rolSeleccionado,
+    canHabilitarTodasAcciones,
+    canDeshabilitarTodasAcciones,
     seleccionarRol,
   }
 }

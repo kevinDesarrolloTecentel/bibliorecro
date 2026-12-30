@@ -28,7 +28,6 @@ import { PersonaRenovacion } from '@/models/tab/persona.model'
 import ModalAceptarSolicitud from '@/components/clients/ModalAceptarSolicitud'
 import Modal_Edit from '@/components/clients/Modal_Edit'
 import ClienteAvatar from '@/components/clients/ClienteAvatar'
-import { getUserImageUrl } from '@/utils/imageUtils'
 import { formatFecha } from '@/utils/dateUtils'
 
 const Renovate = () => {
@@ -158,7 +157,7 @@ const Renovate = () => {
             Listado de Solicitudes
           </span>
           <span className="text-body-secondary small">
-            Total pendientes / registrados: <strong>{totalRegistros}</strong>
+            Total registrados: <strong>{totalRegistros}</strong>
           </span>
         </CCardHeader>
         <CCardBody className="p-0">
@@ -246,7 +245,6 @@ const Renovate = () => {
                 const isVisible =
                   (item.ID_PERSONA !== undefined && item.ID_PERSONA !== null && details.includes(item.ID_PERSONA)) ||
                   (item.IDENTIFICACION_PERSONA !== undefined && item.IDENTIFICACION_PERSONA !== null && details.includes(item.IDENTIFICACION_PERSONA))
-                const fotoUrl = getUserImageUrl(item.FOTO_PERSONA)
 
                 const fechaNac = formatFecha(item.FECHA_PERSONA)
                 const fechaReg = formatFecha(item.FECHAREGISTRO_PERSONA)
@@ -256,7 +254,7 @@ const Renovate = () => {
                 const isRenovacion = item.tipo_usuario === 'Renovacion' || item.tipo_usuario === 'Renovación'
 
                 return (
-                  <CCollapse visible={isVisible} className="user-details-collapse">
+                  <CCollapse key={rowId} visible={isVisible} className="user-details-collapse">
                     <div className="user-details-content p-3 p-md-4 bg-body-tertiary border-top border-bottom rounded-bottom">
                       <CRow className="g-3">
                         {/* Lado izquierdo: Avatar grande y resumen */}
@@ -267,8 +265,10 @@ const Renovate = () => {
                           className="d-flex flex-column align-items-center justify-content-center font-monospace text-center border-end-md pb-3 pb-md-0"
                         >
                           <ClienteAvatar
-                            key={`${rowId}_${item.FOTO_PERSONA || 'avatar'}`}
-                            src={fotoUrl}
+                            key={`${rowId}_avatar`}
+                            idPersona={item.ID_PERSONA}
+                            version={typeof item.FOTO_PERSONA === 'string' ? item.FOTO_PERSONA : null}
+                            enabled={isVisible}
                             nombre={item.NOMBRE_PERSONA || undefined}
                             apellido={item.APELLIDO_PERSONA || undefined}
                           />
@@ -431,7 +431,6 @@ const Renovate = () => {
             }}
           />
         </CCardBody>
-
         <CCardFooter className="bg-transparent border-top py-3">
           <div className="d-flex justify-content-between align-items-center flex-wrap gap-2 px-1">
             <span className="text-muted small">

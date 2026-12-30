@@ -27,24 +27,6 @@ export const ModalDetalleAccion: React.FC<ModalDetalleAccionProps> = ({
   pantalla,
 }) => {
   return (
-    <>
-      {visible && (
-        <style>{`
-          .modal-backdrop ~ .modal-backdrop {
-            z-index: 1060 !important;
-            opacity: 0.65 !important;
-            background-color: #000 !important;
-          }
-          .modal-detalle-accion {
-            z-index: 1065 !important;
-          }
-          .modal-detalle-accion .modal-content {
-            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
-            border: 1px solid rgba(0, 0, 0, 0.1) !important;
-          }
-        `}</style>
-      )}
-
       <CModal
         visible={visible}
         onClose={onClose}
@@ -123,7 +105,6 @@ export const ModalDetalleAccion: React.FC<ModalDetalleAccionProps> = ({
         </CButton>
         </CModalFooter>
       </CModal>
-    </>
   )
 }
 

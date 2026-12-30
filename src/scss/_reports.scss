@@ -1,0 +1,63 @@
+// Estilos compartidos para las tarjetas del módulo de reportes
+.report-card-premium {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  transition:
+    transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.28s ease;
+  background: var(--cui-card-bg, #ffffff);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+
+  &:hover {
+    transform: translateY(-6px);
+    box-shadow:
+      0 16px 32px -8px rgba(0, 0, 0, 0.12),
+      0 4px 8px -2px rgba(0, 0, 0, 0.04);
+    border-color: rgba(0, 0, 0, 0.15);
+
+    .report-accent-bar {
+      height: 6px;
+    }
+
+    .report-icon-container {
+      transform: scale(1.08);
+    }
+  }
+}
+
+.report-accent-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  transition:
+    height 0.25s ease,
+    opacity 0.25s ease;
+}
+
+.report-icon-container {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease;
+}
+
+.report-btn-action {
+  transition: all 0.2s ease;
+  font-weight: 600;
+  border-radius: 10px;
+
+  &:hover .report-arrow-icon {
+    transform: translateX(4px);
+  }
+}
+
+.report-arrow-icon {
+  transition: transform 0.2s ease;
+}

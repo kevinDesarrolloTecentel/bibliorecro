@@ -132,4 +132,12 @@ export const ActualizarEstado = async (id: any, payload?: any) => {
 };
 
 
+// DESCARGAR EXCEL DE LOS REPORTES DE LIBROS
+ export const DescargarReporteExcelLibros = async (archivo: string) => {
+  const { data } = await apiClient.get(
+    `${API_BASE_URL_LIBROS}/librosC/descargar/${encodeURIComponent(archivo)}`,
+    { responseType: 'blob' },
+  )
+  return data
+}
 

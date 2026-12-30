@@ -177,11 +177,9 @@ export const usePermissions = () => {
   const verificarAccionEnServidor = useCallback(
     async (codigoAccion: string): Promise<boolean> => {
       if (!codigoAccion) return false
-      const fresh = await recargarPermisos(true)
-      if (!fresh) return false
-      return extractAccionesSet(fresh.MODULOS).has(codigoAccion.trim())
+      return accionesPermitidas.has(codigoAccion.trim())
     },
-    [recargarPermisos],
+    [accionesPermitidas],
   )
 
   return {

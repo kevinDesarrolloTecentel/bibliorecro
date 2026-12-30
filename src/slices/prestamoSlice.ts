@@ -43,6 +43,7 @@ export interface UsuarioOption {
   apellido?: string
   estado?: string
   tieneSancion?: boolean
+  tieneSancionActiva?: boolean
   sancion?: any
   raw?: any
 }

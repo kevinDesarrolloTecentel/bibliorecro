@@ -19,6 +19,7 @@ import {
   CCol,
   CFormInput,
   CFormLabel,
+  CFormSelect,
   CInputGroup,
   CInputGroupText,
   CModal,
@@ -45,9 +46,19 @@ const formatFechaDisplay = (fecha?: string | null): string => {
 const LibroUModal: React.FC<HistLibProps> = ({ visible, setVisible }) => {
   const [tableKey, setTableKey] = useState<number>(0)
 
+  const itemsPorPagina = 10
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [totalFiltrados, setTotalFiltrados] = useState<number | null>(null)
+
   const {
+    tipoIdentificacion,
+    tiposIdentificacion,
+    loadingCatalogos,
+    esPasaporte,
+    isIdentValid,
+    handleTipoIdentificacionChange,
+    handleIdentificacionChange,
     cedula,
-    setCedula,
     libros,
     isLoading,
     excelLink,
@@ -59,8 +70,17 @@ const LibroUModal: React.FC<HistLibProps> = ({ visible, setVisible }) => {
     canDescargarLibrosUsuarios,
   } = useReporteHistorialLibrosUsuario()
 
+  const totalRegistros = totalFiltrados ?? libros.length
+  const totalPaginas = Math.max(1, Math.ceil(totalRegistros / itemsPorPagina))
+  const mostrando =
+    totalRegistros === 0
+      ? 0
+      : Math.min(itemsPorPagina, Math.max(0, totalRegistros - (paginaActual - 1) * itemsPorPagina))
+
   const handleFullReset = () => {
     handleReset()
+    setPaginaActual(1)
+    setTotalFiltrados(null)
     setTableKey((prev: number) => prev + 1)
   }
 
@@ -256,27 +276,50 @@ const LibroUModal: React.FC<HistLibProps> = ({ visible, setVisible }) => {
               Búsqueda por Identificación
             </div>
             <CRow className="g-3 align-items-end">
-              <CCol xs={12} sm={8} md={6}>
+              <CCol xs={12} sm={4} md={3}>
                 <CFormLabel className="small fw-semibold mb-1">
-                  Ingrese el número de cédula:
+                  Tipo de Identificación:
+                </CFormLabel>
+                <CFormSelect
+                  size="sm"
+                  value={tipoIdentificacion}
+                  onChange={(e) => handleTipoIdentificacionChange(e.target.value)}
+                  disabled={loadingCatalogos || isLoading}
+                >
+                  <option value="">Seleccione tipo...</option>
+                  {tiposIdentificacion.map((tipo) => (
+                    <option
+                      key={tipo.ID_TIPOIDENTIFICACION}
+                      value={String(tipo.ID_TIPOIDENTIFICACION)}
+                    >
+                      {tipo.NOMBRE_TIPOIDENTIFICACION}
+                    </option>
+                  ))}
+                </CFormSelect>
+              </CCol>
+
+              <CCol xs={12} sm={8} md={5}>
+                <CFormLabel className="small fw-semibold mb-1">
+                  Nº de Identificación:
                 </CFormLabel>
                 <CInputGroup size="sm">
-                  <CInputGroupText>Cédula</CInputGroupText>
+                  <CInputGroupText>
+                    {esPasaporte ? 'Pasaporte' : 'Cédula'}
+                  </CInputGroupText>
                   <CFormInput
                     type="text"
-                    inputMode="numeric"
-                    maxLength={10}
-                    placeholder="Ingrese el número de cédula"
+                    inputMode={esPasaporte ? 'text' : 'numeric'}
+                    maxLength={esPasaporte ? 13 : 10}
+                    placeholder={esPasaporte ? 'Ej: AB123456' : 'Ej: 1725608090'}
                     value={cedula}
-                    onKeyDown={bloquearCaracteresNoNumericos}
-                    onChange={(e) =>
-                      setCedula(e.target.value.replace(/\D/g, '').slice(0, 10))
-                    }
+                    onKeyDown={!esPasaporte ? bloquearCaracteresNoNumericos : undefined}
+                    onChange={(e) => handleIdentificacionChange(e.target.value)}
+                    style={esPasaporte ? { textTransform: 'uppercase' } : undefined}
                   />
                 </CInputGroup>
               </CCol>
 
-              <CCol xs={12} sm={4} md={6} className="d-flex gap-2">
+              <CCol xs={12} sm={12} md={4} className="d-flex gap-2">
                 {canGenerarLibrosUsuario && (
                   <CButton
                     color="primary"
@@ -287,10 +330,7 @@ const LibroUModal: React.FC<HistLibProps> = ({ visible, setVisible }) => {
                       setTableKey((prev) => prev + 1)
                       handleGetPrestamos()
                     }}
-                    disabled={
-                      isLoading ||
-                      cedula.trim().length !== 10
-                    }
+                    disabled={isLoading || !isIdentValid}
                   >
                     {isLoading ? (
                       <>
@@ -326,30 +366,32 @@ const LibroUModal: React.FC<HistLibProps> = ({ visible, setVisible }) => {
               Historial de Libros Prestados
             </span>
             <span className="text-body-secondary small">
-              Total libros: <strong>{libros.length}</strong>
+              Total registrados: <strong>{libros.length}</strong>
             </span>
           </CCardHeader>
           <CCardBody className="p-0">
             <CSmartTable
               key={tableKey}
-              activePage={1}
-              clickableRows
+              activePage={paginaActual}
+              itemsPerPage={itemsPorPagina}
+              onActivePageChange={(page) => setPaginaActual(page)}
+              onFilteredItemsChange={(items) => setTotalFiltrados(items.length)}
               columns={columns}
               columnSorter
               tableFilter={haBuscado && !isLoading && libros.length > 0}
-              tableFilterLabel="Buscar:"
+              tableFilterLabel="Filter:"
               tableFilterPlaceholder="Buscar en el historial..."
               loading={isLoading}
               cleaner
               items={tableItems}
-              itemsPerPage={60}
               pagination
+              paginationProps={{ align: 'end', className: 'mt-3 mb-4' } as any}
               noItemsLabel={
                 isLoading
                   ? 'Cargando historial de libros...'
                   : haBuscado
-                    ? 'No se encontraron registros para la cédula ingresada'
-                    : 'Ingrese un número de cédula y haga clic en Generar para ver el reporte'
+                    ? 'No se encontraron registros para la identificación ingresada'
+                    : 'Seleccione el tipo, ingrese la identificación y haga clic en Generar para ver el reporte'
               }
               scopedColumns={{
                 nombres: (item: any) => (
@@ -489,7 +531,8 @@ const LibroUModal: React.FC<HistLibProps> = ({ visible, setVisible }) => {
       </CModalBody>
       <CModalFooter className="d-flex justify-content-between align-items-center">
         <div className="text-body-secondary small">
-          Mostrando <strong>{libros.length}</strong> registro(s)
+          Mostrando {mostrando} de {totalRegistros} registro(s) (Página{' '}
+          {paginaActual} de {totalPaginas})
         </div>
         <div className="d-flex gap-2">
           <CButton

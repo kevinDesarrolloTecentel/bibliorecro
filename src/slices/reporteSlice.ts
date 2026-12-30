@@ -45,6 +45,28 @@ export interface ReporteItemPrestamo extends Partial<RcoPrestamo> {
   [key: string]: any
 }
 
+export interface SancionReporteItem {
+  ID_SANCION?: number
+  ID_INSCRIPCION?: number
+  FECHAINICIO_SANCION?: string
+  FECHAFIN_SANCION?: string
+  DETALLE_SANCION?: string
+  ESTADO_SANCION?: number
+  ESTADO_VETO?: number
+  TIENE_VETO_PERMANENTE?: number
+  [key: string]: any
+}
+
+export interface VetoReporteItem {
+  ID_VETO?: number
+  ID_INSCRIPCION?: number
+  FECHA_VETO?: string
+  MOTIVO_VETO?: string
+  ESTADO_VETO?: number
+  ESTADO_DESCRIPCION?: string
+  [key: string]: any
+}
+
 // Reporte de Usuarios: hereda campos base de TabPersona y añade métricas de préstamos/inscripción
 export interface ReporteItemUsuario extends Omit<Partial<TabPersona>, 'EDAD_PERSONA'> {
   EDAD_PERSONA?: number
@@ -58,6 +80,10 @@ export interface ReporteItemUsuario extends Omit<Partial<TabPersona>, 'EDAD_PERS
   FECHA_RENOVACION?: string
   ESTADO_RENOVACIONES?: number
   tipo_usuario?: string
+  NUM_SANCIONES?: number
+  SANCIONES?: SancionReporteItem[]
+  NUM_VETOS?: number
+  VETOS?: VetoReporteItem[]
   TOTAL_PRESTAMOS?: number
   CANTIDAD_LIBROS?: number
   CANTIDAD_PRESTAMOS?: number
@@ -90,6 +116,32 @@ export type PersonaReporteItem = ReporteItemUsuario
 export type LibroTejueloItem = ReporteItemTejuelo
 export type GeneroOption = ReporteOption
 export type CategoriaOption = ReporteOption
+
+export interface ExtensionAnualItem {
+  ANIO: number
+  TOTAL_PRESTAMOS: number
+  PRESTAMOS_EXTENDIDOS: number
+  PRESTAMOS_SIN_EXTENSION: number
+  TOTAL_EXTENSIONES_ESTIMADAS: number
+  DURACIONES_ATIPICAS: number
+  [key: string]: any
+}
+
+export interface ExtensionesTotales {
+  TOTAL_PRESTAMOS: number
+  PRESTAMOS_EXTENDIDOS: number
+  PRESTAMOS_SIN_EXTENSION: number
+  TOTAL_EXTENSIONES_ESTIMADAS: number
+  DURACIONES_ATIPICAS: number
+}
+
+export interface ExtensionesMetodologia {
+  dias_prestamo?: number
+  dias_extension?: number
+  es_estimacion?: boolean
+  agrupacion?: string
+  observacion?: string
+}
 
 export interface LibroIngresoItem {
   id?: number | string

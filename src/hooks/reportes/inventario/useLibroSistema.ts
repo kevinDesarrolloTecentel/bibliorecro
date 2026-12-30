@@ -1,23 +1,19 @@
 import { useState, useCallback } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch } from 'react-redux'
 import Swal from 'sweetalert2'
-import { RootState, AppDispatch } from '@/store'
-import { listarLibros } from '@/Service/rco/Libros'
-import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
-import{descargarArchivo} from '@/utils/downloadUtils'
+import { AppDispatch } from '@/store'
+import { DescargarReporteExcelLibros, listarLibros } from '@/Service/rco/Libros'
+import{descargarReporteDesdeApi, extraerRutaExcel} from '@/utils/downloadUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
-  limpiarReporte,
   LibroInventarioItem,
 } from '@/slices/reporteSlice'
 
-export { VITE_SERVER_URL_REPORT, descargarArchivo }
 export type { LibroInventarioItem }
 
 export const useReporteLibrosSistema = () => {
   const dispatch = useDispatch<AppDispatch>()
-  const reporteState = useSelector((state: RootState) => state.reportes)
 
   const [libros, setLibros] = useState<LibroInventarioItem[]>([])
   const [excelLink, setExcelLink] = useState<string | null>(null)
@@ -57,7 +53,6 @@ export const useReporteLibrosSistema = () => {
 
     setLibros([])
     setExcelLink(null)
-    dispatch(limpiarReporte())
 
     try {
       const data = await listarLibros()
@@ -99,11 +94,7 @@ export const useReporteLibrosSistema = () => {
           return idB - idA
         })
 
-      const rutaExcel: string | null = data?.excel?.nombre || data?.excel_path || null
-
-      setLibros(ordenados)
-      setExcelLink(rutaExcel)
-      setHaBuscado(true)
+      const rutaExcel: string | null = extraerRutaExcel(data)
 
       setLibros(ordenados)
       setExcelLink(rutaExcel)
@@ -131,7 +122,6 @@ export const useReporteLibrosSistema = () => {
       console.error('Error al obtener libros del sistema:', error)
       setLibros([])
       setExcelLink(null)
-      dispatch(limpiarReporte())
       const respData = error?.response?.data
       const errStr = typeof respData === 'string' ? respData : JSON.stringify(respData || '')
       const errorMsg = error?.response?.data?.message || error?.message || ''
@@ -164,7 +154,7 @@ export const useReporteLibrosSistema = () => {
     } finally {
       setIsLoading(false)
     }
-  }, [canGenerarLibrosSistema, verificarAccionEnServidor, dispatch])
+  }, [canGenerarLibrosSistema, verificarAccionEnServidor])
 
   const handleDescargarExcel = useCallback(async () => {
     if (!canDescargarLibrosSistema) {
@@ -190,18 +180,16 @@ export const useReporteLibrosSistema = () => {
       return
     }
 
-    const downloadLink = excelLink || reporteState.archivoDescarga
-    if (downloadLink) {
-      await descargarArchivo(`${VITE_SERVER_URL_REPORT}/libros/${downloadLink}`)
+    if (excelLink){
+      await descargarReporteDesdeApi(DescargarReporteExcelLibros, excelLink)
     }
-  }, [canDescargarLibrosSistema, excelLink, reporteState.archivoDescarga, verificarAccionEnServidor])
+  }, [canDescargarLibrosSistema, excelLink, verificarAccionEnServidor])
 
   const handleReset = useCallback(() => {
     setLibros([])
     setExcelLink(null)
     setHaBuscado(false)
-    dispatch(limpiarReporte())
-  }, [dispatch])
+  }, [])
 
   return {
     libros,

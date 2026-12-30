@@ -43,7 +43,7 @@ const Login = () => {
       Swal.fire({
         icon: 'warning',
         title: 'Sesión expirada',
-        text: 'Tu sesión ha expirado por inactividad. Por favor inicia sesión nuevamente.',
+        text: 'Tu sesión ha expirado. Por favor inicia sesión nuevamente.',
         confirmButtonColor: '#dc3545',
         confirmButtonText: 'Entendido',
       })

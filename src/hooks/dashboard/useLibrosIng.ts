@@ -1,11 +1,7 @@
 import { useState, useCallback } from 'react'
-import { useDispatch } from 'react-redux'
 import Swal from 'sweetalert2'
-import { AppDispatch } from '@/store'
 import { ReporteIngresos } from '@/Service/rco/Libros'
 import {
-  setReporteActivo,
-  limpiarReporte,
   LibroIngresoItem,
   UseLibrosIngReturn,
 } from '@/slices/reporteSlice'
@@ -118,7 +114,6 @@ const normalizeLibro = (item: any): LibroIngresoItem => {
 }
 
 export const useLibrosIng = (): UseLibrosIngReturn => {
-  const dispatch = useDispatch<AppDispatch>()
   const { canDoAction, verificarAccionEnServidor } = usePermissions()
   const canBuscar = canDoAction('btn_buscar_reporte_libros')
   const canExportar = canDoAction('btn_exportar_excel_libros')
@@ -196,14 +191,6 @@ export const useLibrosIng = (): UseLibrosIngReturn => {
       const librosMapeados = rawLibros.map(normalizeLibro)
       setLibros(librosMapeados)
 
-      dispatch(
-        setReporteActivo({
-          tipoReporte: 'libros_ingreso',
-          total: librosMapeados.length,
-          filtros: { fechaDesde, fechaHasta },
-        }),
-      )
-
       if (librosMapeados.length === 0) {
         Swal.fire({
           icon: 'info',
@@ -216,11 +203,10 @@ export const useLibrosIng = (): UseLibrosIngReturn => {
     } catch (err) {
       console.error('Error al cargar reporte de libros:', err)
       setLibros([])
-      dispatch(limpiarReporte())
     } finally {
       setLoading(false)
     }
-  }, [fechaDesde, fechaHasta, canBuscar, verificarAccionEnServidor, dispatch])
+  }, [fechaDesde, fechaHasta, canBuscar, verificarAccionEnServidor])
 
   const handleDateChange = useCallback(
     (val: Date | string | null, field: 'desde' | 'hasta') => {

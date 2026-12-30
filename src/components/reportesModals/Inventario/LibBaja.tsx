@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react'
+import { renderCurrentYearCell } from '@/utils/dateUtils'
 import {
   CButton,
   CCard,
@@ -33,8 +34,14 @@ export interface LibBajaProps {
   setVisible: (visible: boolean) => void
 }
 
+
+
 const LibBajaModal: React.FC<LibBajaProps> = ({ visible, setVisible }) => {
   const [tableKey, setTableKey] = useState<number>(0)
+
+  const itemsPorPagina = 10
+  const [paginaActual, setPaginaActual] = useState(1)
+  const [totalFiltrados, setTotalFiltrados] = useState<number | null>(null)
 
   const {
     handleReset,
@@ -50,8 +57,17 @@ const LibBajaModal: React.FC<LibBajaProps> = ({ visible, setVisible }) => {
     canDescargarLibrosBaja,
   } = useReporteLibrosBaja()
 
+  const totalRegistros = totalFiltrados ?? libros.length
+  const totalPaginas = Math.max(1, Math.ceil(totalRegistros / itemsPorPagina))
+  const mostrando =
+    totalRegistros === 0
+      ? 0
+      : Math.min(itemsPorPagina, Math.max(0, totalRegistros - (paginaActual - 1) * itemsPorPagina))
+
   const handleFullReset = () => {
     handleReset()
+    setPaginaActual(1)
+    setTotalFiltrados(null)
     setTableKey((prev: number) => prev + 1)
   }
 
@@ -59,6 +75,8 @@ const LibBajaModal: React.FC<LibBajaProps> = ({ visible, setVisible }) => {
     handleFullReset()
     setVisible(false)
   }
+
+
 
   const tableItems = useMemo(() => {
     return libros.map((l: LibroInventarioItem) => {
@@ -159,6 +177,8 @@ const LibBajaModal: React.FC<LibBajaProps> = ({ visible, setVisible }) => {
                   size="sm"
                   locale="es-ES"
                   selectionType="year"
+                  maxDate={new Date()}
+                  renderYearCell={renderCurrentYearCell}
                   placeholder="Seleccione el año"
                   cleaner
                   inputReadOnly
@@ -241,23 +261,26 @@ const LibBajaModal: React.FC<LibBajaProps> = ({ visible, setVisible }) => {
               Libros Dados de Baja
             </span>
             <span className="text-body-secondary small">
-              Total libros: <strong>{libros.length}</strong>
+              Total registrados: <strong>{libros.length}</strong>
             </span>
           </CCardHeader>
           <CCardBody className="p-0">
             <CSmartTable
               key={tableKey}
-              activePage={1}
+              activePage={paginaActual}
+              itemsPerPage={itemsPorPagina}
+              onActivePageChange={(page) => setPaginaActual(page)}
+              onFilteredItemsChange={(items) => setTotalFiltrados(items.length)}
               columns={columns}
               columnSorter
               tableFilter={haBuscado && !isLoading && libros.length > 0}
-              tableFilterLabel="Buscar:"
+              tableFilterLabel="Filter:"
               tableFilterPlaceholder="Buscar en la tabla..."
               loading={isLoading}
               cleaner
               items={tableItems}
-              itemsPerPage={60}
               pagination
+              paginationProps={{ align: 'end', className: 'mt-3 mb-4' } as any}
               noItemsLabel={
                 isLoading
                   ? 'Cargando libros dados de baja...'
@@ -330,8 +353,10 @@ const LibBajaModal: React.FC<LibBajaProps> = ({ visible, setVisible }) => {
         </CCard>
       </CModalBody>
       <CModalFooter className="d-flex justify-content-between align-items-center">
+
         <div className="text-body-secondary small">
-          Mostrando <strong>{libros.length}</strong> libro(s)
+          Mostrando {mostrando} de {totalRegistros} registro(s) (Página{' '}
+          {paginaActual} de {totalPaginas})
         </div>
         <div className="d-flex gap-2">
           <CButton

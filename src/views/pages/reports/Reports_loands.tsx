@@ -3,6 +3,7 @@ import CantidadModal from "@/components/reportesModals/Prestamo/Cantidad"
 import PrestamoMModal from "@/components/reportesModals/Prestamo/Mensuales"
 import NoDevueltosDanados from "@/components/reportesModals/Prestamo/NDevueltosDanados"
 import PendientesModal from "@/components/reportesModals/Prestamo/PendientesDevo"
+import ExtensionesModal from "@/components/reportesModals/Prestamo/ExtensionesModal"
 import {
   cilArrowRight,
   cilCalendar,
@@ -12,6 +13,7 @@ import {
   cilNoteAdd,
   cilReload,
   cilWarning,
+  cilCalendarCheck,
   cilChartLine
 } from "@coreui/icons"
 import CIcon from "@coreui/icons-react"
@@ -25,6 +27,7 @@ const Rep_prestamos = () => {
   const [visibleCantidad, setVisibleCantidad] = useState(false)
   const [visibleMensual, setVisibleMensual] = useState(false)
   const [visibleAnuales, setVisibleAnuales] = useState(false)
+  const [visibleExtensiones, setVisibleExtensiones] = useState(false)
   const { canDoAction } = usePermissions()
 
   const loanReports = [
@@ -37,21 +40,23 @@ const Rep_prestamos = () => {
       color: "#0d6efd",
       bgLight: "rgba(13, 110, 253, 0.12)",
       description:
-        "Consulta en tiempo real los libros actualmente prestados y pendientes de devolución para el seguimiento oportuno.",
+        "Personaliza tu análisis seleccionando un rango de fechas para consultar los libros con préstamos pendientes de devolución.",
       onOpen: () => setVisiblePendientes(true),
     },
+
     {
-      id: "no_devueltos",
-      title: "Libros No Devueltos y Dañados",
-      filtroInfo: "Filtro por rango de Fechas",
-      action: "btn_libros_no_devueltos",
-      icon: cilWarning,
-      color: "#dc3545",
-      bgLight: "rgba(220, 53, 69, 0.12)",
+      id: "extensiones",
+      title: "Extensiones de Préstamos",
+      filtroInfo: "Filtro por Rango de Años",
+      action: "btn_extension_prestamo",
+      icon: cilCalendarCheck,
+      color: "#6366f1",
+      bgLight: "rgba(99, 102, 241, 0.12)",
       description:
-        "Identifica préstamos vencidos, libros no entregados en la fecha pactada y ejemplares en estado de sanción o daño.",
-      onOpen: () => setVisibleNoDevueltos(true),
+        "Personaliza tu análisis seleccionando el año desde y año hasta para consultar el resumen anual de préstamos extendidos.",
+      onOpen: () => setVisibleExtensiones(true),
     },
+
     {
       id: "cantidad",
       title: "Cantidad de Préstamos",
@@ -61,7 +66,7 @@ const Rep_prestamos = () => {
       color: "#10b981",
       bgLight: "rgba(16, 185, 129, 0.12)",
       description:
-        "Consulta y genera el reporte de la cantidad total de préstamos gestionados durante la jornada para el control operativo.",
+        "Personaliza tu análisis seleccionando una fecha específica para consultar los préstamos realizados en ese día.",
       onOpen: () => setVisibleCantidad(true),
     },
     {
@@ -73,7 +78,7 @@ const Rep_prestamos = () => {
       color: "#3b82f6",
       bgLight: "rgba(59, 130, 246, 0.12)",
       description:
-        "Informe consolidado del flujo de préstamos otorgados mes a mes para evaluar la actividad y demanda lectora.",
+        "Personaliza tu análisis seleccionando el mes y año para consultar los préstamos registrados en ese período.",
       onOpen: () => setVisibleMensual(true),
     },
     {
@@ -85,65 +90,26 @@ const Rep_prestamos = () => {
       color: "#8b5cf6",
       bgLight: "rgba(139, 92, 246, 0.12)",
       description:
-        "Histórico anual de libros prestados para análisis de tendencias, volumen total y balance de fin de ciclo.",
+        "Personaliza tu análisis ingresando el año para consultar el listado de préstamos registrados durante todo el año.",
       onOpen: () => setVisibleAnuales(true),
+    },
+
+    {
+      id: "no_devueltos",
+      title: "Libros No Devueltos y Dañados",
+      filtroInfo: "Filtro por rango de Fechas",
+      action: "btn_libros_no_devueltos",
+      icon: cilWarning,
+      color: "#dc3545",
+      bgLight: "rgba(220, 53, 69, 0.12)",
+      description:
+        "Personaliza tu análisis seleccionando un rango de fechas para consultar los libros no devueltos o reportados como dañados.",
+      onOpen: () => setVisibleNoDevueltos(true),
     },
   ]
 
   return (
     <div className="pb-4">
-      {/* Estilos encapsulados para las tarjetas y microinteracciones */}
-      <style>{`
-        .report-card-premium {
-          position: relative;
-          overflow: hidden;
-          border-radius: 16px;
-          transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-                      box-shadow 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-                      border-color 0.28s ease;
-          background: var(--cui-card-bg, #ffffff);
-          border: 1px solid rgba(0, 0, 0, 0.07);
-        }
-        .report-card-premium:hover {
-          transform: translateY(-6px);
-          box-shadow: 0 16px 32px -8px rgba(0, 0, 0, 0.12), 0 4px 8px -2px rgba(0, 0, 0, 0.04);
-          border-color: rgba(0, 0, 0, 0.15);
-        }
-        .report-accent-bar {
-          position: absolute;
-          top: 0;
-          left: 0;
-          right: 0;
-          height: 4px;
-          transition: height 0.25s ease, opacity 0.25s ease;
-        }
-        .report-card-premium:hover .report-accent-bar {
-          height: 6px;
-        }
-        .report-icon-container {
-          width: 52px;
-          height: 52px;
-          border-radius: 14px;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          transition: transform 0.25s ease;
-        }
-        .report-card-premium:hover .report-icon-container {
-          transform: scale(1.08);
-        }
-        .report-btn-action {
-          transition: all 0.2s ease;
-          font-weight: 600;
-          border-radius: 10px;
-        }
-        .report-btn-action:hover .report-arrow-icon {
-          transform: translateX(4px);
-        }
-        .report-arrow-icon {
-          transition: transform 0.2s ease;
-        }
-      `}</style>
 
       {/* Encabezado del Módulo */}
       <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
@@ -263,6 +229,10 @@ const Rep_prestamos = () => {
       <PrestamoAModal
         visible={visibleAnuales}
         setVisible={setVisibleAnuales}
+      />
+      <ExtensionesModal
+        visible={visibleExtensiones}
+        setVisible={setVisibleExtensiones}
       />
     </div>
   )

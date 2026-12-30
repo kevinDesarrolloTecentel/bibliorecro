@@ -1,13 +1,13 @@
 import React, { useState, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import CIcon from '@coreui/icons-react'
 import {
-  cilCalendar,
   cilCloudDownload,
+  cilFilterX,
   cilPrint,
-  cilSearch,
+  cilSave,
   cilSync,
   cilWarning,
-  cilX,
 } from '@coreui/icons'
 import {
   CButton,
@@ -19,8 +19,6 @@ import {
   CForm,
   CFormInput,
   CFormLabel,
-  CInputGroup,
-  CInputGroupText,
   CRow,
   CSpinner,
 } from '@coreui/react-pro'
@@ -29,11 +27,10 @@ import { aFechaLocal, parseDatePickerValue, formatFecha } from '@/utils/dateUtil
 
 const borderBoxStyle: React.CSSProperties = {
   padding: '0.6rem 0.4rem',
-  borderRadius: '8px',
-  boxShadow: '0 2px 6px rgba(71, 0, 0, 0.08)',
+  borderRadius: '1px',
   background: '#ffffff',
-  width: '250px',
-  height: '120px',
+  width: '100px',
+  height: '110px',
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'center',
@@ -97,12 +94,29 @@ const ImpresionTej: React.FC = () => {
 
   return (
     <div className="reporte-tejuelos-wrapper">
-      <CCard className="mb-4 border-0 bg-body shadow-sm no-print">
-        <CCardHeader className="bg-body border-bottom py-3 fw-semibold d-flex align-items-center gap-2">
-          <CIcon icon={cilCalendar} style={{ color: '#0143a5ff' }} size="xl" />
-          <span>Seleccionar Rango de Fechas</span>
-        </CCardHeader>
-        <CCardBody className="p-4 bg-body">
+      {isLoading &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="tejuelos-loading-overlay position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center no-print"
+            style={{
+              zIndex: 9999,
+              backgroundColor: 'rgba(0, 0, 0, 0.55)',
+              backdropFilter: 'blur(2px)',
+              cursor: 'wait',
+            }}
+            aria-modal="true"
+            role="dialog"
+          >
+            <CSpinner variant="grow" color="primary" />
+          </div>,
+          document.body,
+        )}
+      <CCard className="mb-3 border-0 bg-body shadow-sm no-print">
+        <CCardBody className="p-3">
+          <div className="fw-semibold text-body mb-2 small text-uppercase">
+            Filtros de Búsqueda
+          </div>
           <CForm onSubmit={(e) => e.preventDefault()}>
             <CFormLabel className="small fw-semibold mb-1">
               Rango de Fechas (Desde - Hasta)
@@ -113,6 +127,8 @@ const ImpresionTej: React.FC = () => {
                   key={`daterange-${calendarKey}`}
                   size="sm"
                   locale="es-ES"
+                  maxDate={new Date()}
+                  disabled={isLoading}
                   cleaner
                   inputReadOnly
                   calendars={2}
@@ -149,7 +165,7 @@ const ImpresionTej: React.FC = () => {
                         color="primary"
                         variant="outline"
                         size="sm"
-                        className="d-flex align-items-center justify-content-center gap-1 shadow-sm flex-grow-1"
+                        className="w-100 d-flex align-items-center justify-content-center"
                         onClick={() => {
                           setFiltroTexto('')
                           handleGeneratePdf()
@@ -159,18 +175,10 @@ const ImpresionTej: React.FC = () => {
                           !startDate ||
                           !endDate ||
                           isRangoInvalido
-                        }                  >
-                        {isLoading ? (
-                          <>
-                            <CSpinner size="sm" className="me-1" />
-                            <span>Cargando...</span>
-                          </>
-                        ) : (
-                          <>
-                            <CIcon icon={cilPrint} className="me-1" />
-                            <span>Generar</span>
-                          </>
-                        )}
+                        }
+                      >
+                        <CIcon icon={cilSave} className="me-1" />
+                        <span>Generar</span>
                       </CButton>
                     )}
 
@@ -179,13 +187,10 @@ const ImpresionTej: React.FC = () => {
                         color="success"
                         variant="outline"
                         size="sm"
-                        className="hover:text-white d-flex align-items-center justify-content-center gap-1 shadow-sm"
+                        className="hover:text-white d-flex align-items-center justify-content-center gap-1 shadow-sm flex-shrink-0"
                         onClick={handleDescargarPdf}
                         title="Abrir o Descargar PDF"
-                        disabled={
-                          isLoading ||
-                          !pdfPath
-                        }
+                        disabled={isLoading || !pdfPath}
                       >
                         <CIcon icon={cilCloudDownload} className="me-1" />
                         <span>PDF</span>
@@ -197,7 +202,6 @@ const ImpresionTej: React.FC = () => {
                     No tienes acceso a las acciones de tejuelos
                   </span>
                 )}
-
 
                 <CButton
                   color="secondary"
@@ -238,140 +242,131 @@ const ImpresionTej: React.FC = () => {
         </CCardBody>
       </CCard>
 
-      {libros.length > 0 && (
-        <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 no-print gap-2">
-          <div className="d-flex align-items-center gap-2">
-            <span className="badge bg-body border text-primary font-monospace">
-              Total de Tejuelos: <strong>{libros.length}</strong>
-            </span>
+      <CCard className="border shadow-sm">
+        <CCardHeader className="d-flex flex-wrap justify-content-between align-items-center gap-2 bg-transparent py-2 no-print">
+          <span className="fw-semibold small text-uppercase">
+            Tejuelos Generados
+          </span>
+          <span className="text-body-secondary small">
+            Total registrados: <strong>{libros.length}</strong>
             {filtroTexto.trim() && (
-              <span className="badge bg-body border text-secondary font-monospace">
-                Filtrados: <strong>{tejuelosFiltrados.length}</strong>
-              </span>
+              <>
+              </>
             )}
-          </div>
-
-          <div style={{ maxWidth: '235px', width: '100%' }}>
-            <CInputGroup size="sm">
-              <CInputGroupText className="bg-body border text-muted">
-                <CIcon icon={cilSearch} />
-              </CInputGroupText>
-              <CFormInput
-                type="text"
-                placeholder="Buscar por nombre de tejuelo"
-                value={filtroTexto}
-                onChange={(e) => setFiltroTexto(e.target.value)}
-              />
-              {filtroTexto && (
-                <CButton
-                  type="button"
-                  color="secondary"
-                  variant="outline"
-                  onClick={() => setFiltroTexto('')}
-                  title="Limpiar búsqueda"
-                >
-                  <CIcon icon={cilX} />
-                </CButton>
-              )}
-            </CInputGroup>
-          </div>
-        </div>
-      )}
-
-      {libros.length > 0 ? (
-        <>
-          {activeTab === 'etiquetas' && (
-            <div className="tejuelos-print-zone p-3 bg-body rounded border shadow-sm">
-              {tejuelosFiltrados.length === 0 ? (
-                <div className="text-center py-4 text-muted">
-                  <CIcon icon={cilSearch} size="xl" className="mb-2 text-secondary opacity-50" />
-                  <p className="mb-2 fw-semibold">
-                    No se encontraron tejuelos que coincidan con &quot;{filtroTexto}&quot;
-                  </p>
-                  <CButton
-                    size="sm"
-                    color="secondary"
-                    className="hover:text-white shadow-sm"
-                    variant="outline"
-                    onClick={() => setFiltroTexto('')}
-                  >
-                    Limpiar búsqueda
-                  </CButton>
+          </span>
+        </CCardHeader>
+        <CCardBody className="p-3">
+          {libros.length > 0 && (
+            <div className="row my-2 mx-0 mb-3 no-print">
+              <div className="col-sm-6 col-md-auto p-0">
+                <div className="row g-2 align-items-center">
+                  <label className="col-form-label col-form-label-sm col-sm-auto">
+                    Filter:
+                  </label>
+                  <div className="col-sm-auto d-flex align-items-center gap-2">
+                    <CFormInput
+                      size="sm"
+                      type="text"
+                      placeholder="Buscar en tejuelos..."
+                      value={filtroTexto}
+                      onChange={(e) => setFiltroTexto(e.target.value)}
+                    />
+                    <CButton
+                      type="button"
+                      color="transparent"
+                      size="sm"
+                      className="border-0 p-1 text-secondary shadow-none"
+                      onClick={() => setFiltroTexto('')}
+                      disabled={!filtroTexto}
+                      title="Limpiar filtro"
+                    >
+                      <CIcon icon={cilFilterX} />
+                    </CButton>
+                  </div>
                 </div>
-              ) : (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    gap: '1rem',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {tejuelosFiltrados.map((libro, index) => {
-                    const codigo = libro.CODIGO_CATEGORIA || '-'
-                    const autor = libro.AUTORTEJUELO_LIBROS || '-'
-                    const titulo = libro.TITULOTEJUELO_LIBROS || '-'
-
-                    return (
-                      <div
-                        key={index}
-                        style={borderBoxStyle}
-                        className="tejuelo-card bg-body border"
-                      >
-                        <p className="badge bg-body border rounded-pill text-body mb-2">
-                          {codigo}
-                        </p>
-                        <p className="font-monospace mb-1 text-body fw-semibold">
-                          {autor}
-                        </p>
-                        <p className="text-muted font-monospace small mb-0">
-                          {titulo}
-                        </p>
-                      </div>
-                    )
-                  })}
-                </div>
-              )}
+              </div>
             </div>
           )}
-        </>
-      ) : isLoading ? (
-        <div className="text-center py-5 bg-body rounded border text-muted no-print">
-          <CSpinner style={{ color: '#0143a5ff' }} className="mb-3" />
-          <h6 className="fw-bold">Generando tejuelos...</h6>
-          <p className="small mb-0">Por favor espere mientras se procesa la información.</p>
-        </div>
-      ) : pdfPath ? (
-        <div className="text-center py-5 bg-body rounded border no-print shadow-sm">
-          <div
-            className="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
-            style={{ width: '64px', height: '64px', backgroundColor: '#e0f2fe', color: '#0369a1' }}
-          >
-            <CIcon icon={cilPrint} size="xxl" />
-          </div>
-          <h5 className="fw-bold text-body mb-2">PDF de Tejuelos Listo</h5>
-          <p className="text-secondary mb-3">
-            Se han procesado <strong>{totalTejuelos || 0}</strong> tejuelos correspondientes al periodo seleccionado
-            {totalPaginas ? ` (${totalPaginas} páginas generadas)` : ''}.
-          </p>
-          {canDescargarPdfTejuelos && (
-            <CButton
-              color="primary"
-              size="sm"
-              className="d-inline-flex align-items-center gap-2 shadow-sm px-3 py-2"
-              onClick={handleDescargarPdf}
-            >
-              <CIcon icon={cilCloudDownload} />
-              <span>Abrir / Descargar PDF</span>
-            </CButton>
+
+          {libros.length > 0 ? (
+            activeTab === 'etiquetas' && (
+              <div className="tejuelos-print-zone">
+                {tejuelosFiltrados.length === 0 ? (
+                  <div className="text-center py-4 text-muted">
+                    <p className="mb-2 fw-semibold">
+                      No se encontraron tejuelos que coincidan con &quot;{filtroTexto}&quot;
+                    </p>
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '1rem',
+                      justifyContent: 'flex-start',
+                    }}
+                  >
+                    {tejuelosFiltrados.map((libro, index) => {
+                      const codigo = libro.CODIGO_CATEGORIA || '-'
+                      const autor = libro.AUTORTEJUELO_LIBROS || '-'
+                      const titulo = libro.TITULOTEJUELO_LIBROS || '-'
+
+                      return (
+                        <div
+                          key={index}
+                          style={borderBoxStyle}
+                          className="tejuelo-card bg-body border"
+                        >
+                          <p className="font-monospace fw-bold text-body mb-1">
+                            {codigo}
+                          </p>
+                          <p className="font-monospace mb-1 text-body fw-semibold">
+                            {autor}
+                          </p>
+                          <p className="text-muted font-monospace small mb-0">
+                            {titulo}
+                          </p>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+            )
+          ) : pdfPath ? (
+            <div className="text-center py-5 no-print">
+              <div
+                className="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
+                style={{ width: '64px', height: '64px', backgroundColor: '#e0f2fe', color: '#0369a1' }}
+              >
+                <CIcon icon={cilPrint} size="xxl" />
+              </div>
+              <h5 className="fw-bold text-body mb-2">PDF de Tejuelos Listo</h5>
+              <p className="text-secondary mb-3">
+                Se han procesado <strong>{totalTejuelos || 0}</strong> tejuelos correspondientes al periodo seleccionado
+                {totalPaginas ? ` (${totalPaginas} páginas generadas)` : ''}.
+              </p>
+              {canDescargarPdfTejuelos && (
+                <CButton
+                  color="primary"
+                  size="sm"
+                  className="d-inline-flex align-items-center gap-2 shadow-sm px-3 py-2"
+                  onClick={handleDescargarPdf}
+                >
+                  <CIcon icon={cilCloudDownload} />
+                  <span>Abrir / Descargar PDF</span>
+                </CButton>
+              )}
+            </div>
+          ) : (
+            <div className="text-center py-5 text-muted no-print">
+              <CIcon icon={cilPrint} size="3xl" className="mb-3 text-secondary opacity-50" />
+              <h6 className="fw-bold">No se han generado tejuelos todavía</h6>
+              <p className="small mb-0">Seleccione un rango de fechas y presione Generar.</p>
+            </div>
           )}
-        </div>
-      ) : (
-        <div className="text-center py-5 bg-body rounded border text-muted no-print">
-          <CIcon icon={cilPrint} size="3xl" className="mb-3 text-secondary opacity-50" />
-          <h6 className="fw-bold">No se han generado tejuelos todavía</h6>
-        </div>
-      )}
+        </CCardBody>
+      </CCard>
     </div>
   )
 }

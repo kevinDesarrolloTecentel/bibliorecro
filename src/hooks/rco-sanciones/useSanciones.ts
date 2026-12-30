@@ -313,6 +313,7 @@ export const useSanciones = (autoFetch: boolean = true) => {
 
   const handlePageChange = (nuevaPagina: number) => {
     if (nuevaPagina === paginacionSanciones.current_page || loading) return
+    setDetails([])
     dispatch(setPaginacionSanciones({ current_page: nuevaPagina }))
     fetchSancionados(
       nuevaPagina,
@@ -323,6 +324,7 @@ export const useSanciones = (autoFetch: boolean = true) => {
   }
 
   const handleBuscarGlobal = (valor: string) => {
+    setDetails([])
     currentSearchRef.current = valor
     if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current)
     searchDebounceRef.current = setTimeout(() => {
@@ -361,6 +363,7 @@ export const useSanciones = (autoFetch: boolean = true) => {
 
       filtroVetoRef.current = nuevoVeto
       filtroEstadoRef.current = nuevoEstado
+      setDetails([])
       setFiltroVeto(nuevoVeto)
       setFiltroEstado(nuevoEstado)
       dispatch(setPaginacionSanciones({ current_page: 1 }))

@@ -1,7 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import Swal from 'sweetalert2'
 import { useCatalogos } from '../tab-catalogos/useCatalogos'
-import { getUserImageUrl } from '@/utils/imageUtils'
+import {
+  DEFAULT_RECREO_IMAGE,
+  getCachedUserPhoto,
+  fetchAndCacheUserPhoto,
+  invalidateUserPhotoCache,
+} from '@/utils/imageUtils'
 import {
   filterOnlyDigits,
   filterAlphanumeric,
@@ -13,7 +18,7 @@ import {
 } from '@/utils/validations'
 import usePersonas from './usePersonas'
 import { TabPersona, Persona } from '@/models/tab/persona.model'
-import { ActualizarPersonaNueva } from '@/Service/tab/Persona'
+import { ActualizarPersonaNueva, ObtenerFotoPersona } from '@/Service/tab/Persona'
 import { parseDatePickerValue, formatFecha, calcularEdad } from '@/utils/dateUtils'
 import { parseApiErrors, showErrorAlert } from '@/utils/errors'
 
@@ -108,8 +113,10 @@ export const usePersonaEdit = ({
     if (currentUser && isVisible) {
       setErrors({})
       setTouched({})
-      const fotoRaw = currentUser.FOTO_PERSONA || ''
-      setFotoActual(getUserImageUrl(fotoRaw))
+      const cachedFoto = currentUser.ID_PERSONA
+        ? getCachedUserPhoto(currentUser.ID_PERSONA, currentUser.FOTO_PERSONA)
+        : undefined
+      setFotoActual(cachedFoto || (currentUser.ID_PERSONA ? '' : DEFAULT_RECREO_IMAGE))
       setPreviewFoto(null)
 
       const tipoId = currentUser.ID_TIPOIDENTIFICACION ?? ''
@@ -157,6 +164,33 @@ export const usePersonaEdit = ({
       })
     }
   }, [currentUser, isVisible])
+
+  useEffect(() => {
+    let isMounted = true
+
+    if (!isVisible || !currentUser?.ID_PERSONA) return
+
+    const cached = getCachedUserPhoto(currentUser.ID_PERSONA, currentUser.FOTO_PERSONA)
+    if (cached) {
+      setFotoActual(cached)
+      return
+    }
+
+    fetchAndCacheUserPhoto(
+      currentUser.ID_PERSONA,
+      ObtenerFotoPersona,
+      undefined,
+      currentUser.FOTO_PERSONA,
+    ).then((url) => {
+      if (isMounted) {
+        setFotoActual(url)
+      }
+    })
+
+    return () => {
+      isMounted = false
+    }
+  }, [currentUser?.ID_PERSONA, isVisible])
 
   const esPasaporte = isTipoPasaporte(formData.ID_TIPOIDENTIFICACION, tiposIdentificacion)
 
@@ -444,6 +478,9 @@ export const usePersonaEdit = ({
       }
 
       if (ok) {
+        if (formData.FOTO_PERSONA instanceof File) {
+          invalidateUserPhotoCache(idPersona)
+        }
         Swal.fire({
           icon: 'success',
           title: '¡Usuario actualizado!',

@@ -49,7 +49,7 @@ const Modal_prestamo: React.FC<ModalPrestamoProps> = (props) => {
   } = usePrestamoModal(props)
 
   return (
-    <CModal size="xl" alignment="center" scrollable visible={isVisible} onClose={handleClose}>
+    <CModal size="xl" alignment="center" scrollable visible={isVisible} onClose={handleClose} backdrop="static">
       <CModalHeader closeButton className="border-bottom">
         <CModalTitle className="d-flex align-items-center gap-2 fs-5 fw-bold text-body">
           <CIcon icon={cilBook} size="lg" style={{ color: '#5856d6' }} />
@@ -99,7 +99,7 @@ const Modal_prestamo: React.FC<ModalPrestamoProps> = (props) => {
                           <div
                             key={libro.value}
                             onClick={() => setSelectedLibro(isSelected ? null : libro)}
-                           className={`border rounded-3 p-3 mb-2 d-flex flex-column align-items-start gap-2 ${  isSelected ? 'border-primary bg-primary-subtle shadow-sm' : 'bg-body'
+                            className={`border rounded-3 p-3 mb-2 d-flex flex-column align-items-start gap-2 ${isSelected ? 'border-primary bg-primary-subtle shadow-sm' : 'bg-body'
                               }`}
                             style={{
                               cursor: 'pointer',
@@ -108,8 +108,9 @@ const Modal_prestamo: React.FC<ModalPrestamoProps> = (props) => {
                             }}
                           >
                             <div>
-                              <div className="fw-bold text-body mb-1 d-flex flex-column align-items-start gap-1">                            <span>{libro.titulo}</span>
-                                <CBadge color="success" className="ms-2 py-1 px-2" style={{ fontSize: '0.72rem' }}>
+                              <div className="fw-bold text-body mb-1 d-flex flex-column align-items-start gap-1">
+                                <span>{libro.titulo}</span>
+                                <CBadge color="success" className=" py-1 px-2" style={{ fontSize: '0.72rem' }}>
                                   Disponible
                                 </CBadge>
                               </div>
@@ -180,7 +181,7 @@ const Modal_prestamo: React.FC<ModalPrestamoProps> = (props) => {
                           <div
                             key={usuario.value}
                             onClick={() => setSelectedUsuario(isSelected ? null : usuario)}
-    className={`border rounded-3 p-3 mb-2 d-flex flex-column align-items-start gap-2 ${isSelected ? 'border-primary bg-primary-subtle shadow-sm' : 'bg-body'
+                            className={`border rounded-3 p-3 mb-2 d-flex flex-column align-items-start gap-2 ${isSelected ? 'border-primary bg-primary-subtle shadow-sm' : 'bg-body'
                               }`}
                             style={{
                               cursor: 'pointer',
@@ -189,28 +190,28 @@ const Modal_prestamo: React.FC<ModalPrestamoProps> = (props) => {
                             }}
                           >
                             <div>
-    <div className="d-flex flex-column align-items-start gap-2 mb-1">                            <span className="fw-bold text-body text-uppercase">
+                              <div className="d-flex flex-column align-items-start gap-2 mb-1">
+                                <span className="fw-bold text-body text-uppercase">
                                   {usuario.nombre || usuario.apellido
                                     ? `${usuario.nombre || ''} ${usuario.apellido || ''}`.trim()
                                     : usuario.label}
                                 </span>
-                                <CBadge color="success" shape="rounded-pill" className="px-2 py-0.5" style={{ fontSize: '0.72rem' }}>
+                                <CBadge color="success" className=" py-1 px-2" style={{ fontSize: '0.72rem' }}>
                                   Activo
                                 </CBadge>
-                                {usuario.tieneSancion && (
-                                  <CBadge color="warning" shape="rounded-pill" className="px-2 py-0.5 text-dark ms-1" style={{ fontSize: '0.72rem' }}>
+                                {usuario.tieneSancionActiva ? (
+                                  <CBadge color="danger" className=" py-1 px-2" style={{ fontSize: '0.72rem' }}>
+                                    Sanción activa
+                                  </CBadge>
+                                ) : usuario.tieneSancion ? (
+                                  <CBadge color="warning" className=" py-1 px-2 text-dark" style={{ fontSize: '0.72rem' }}>
                                     Sanción previa
                                   </CBadge>
-                                )}
+                                ) : null}
                               </div>
                               <div className="text-muted small font-monospace">
                                 {usuario.cedula || 'Sin cédula'}
                               </div>
-                              {usuario.tieneSancion && usuario.sancion && (
-                                <div className="text-warning-emphasis small mt-1 font-monospace" style={{ fontSize: '0.75rem' }}>
-                                  Última sanción: {usuario.sancion.inicio ? `${usuario.sancion.inicio} - ` : ''}{usuario.sancion.detalle || 'Sanción registrada'}
-                                </div>
-                              )}
                             </div>
                             {isSelected && (
                               <div>

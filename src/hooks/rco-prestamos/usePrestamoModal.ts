@@ -166,8 +166,9 @@ export const usePrestamoModal = ({
             (p.sancion && typeof p.sancion === 'object' ? p.sancion : null) ||
             null
 
+          const tieneSancionActiva = isUserSancionado(p)
           const tieneSancion = Boolean(
-            isUserSancionado(p) ||
+            tieneSancionActiva ||
             historialSanitizado.length > 0 ||
             Number(p.TIENE_SANCION) === 1 ||
             Number(p.ESTADO_SANCION) === 1 ||
@@ -216,6 +217,7 @@ export const usePrestamoModal = ({
             apellido,
             estado: 'Activo',
             tieneSancion,
+            tieneSancionActiva,
             sancion: sancionObj,
             raw: p,
           }
@@ -460,31 +462,42 @@ export const usePrestamoModal = ({
           confirmButtonText: 'Entendido',
         })
       } else if (data?.alerta_sancion) {
-        const alerta = data.alerta_sancion
-        const fechaInicio = formatFecha(alerta.FECHAINICIO_SANCION)
-        const fechaFin = formatFecha(alerta.FECHAFIN_SANCION)
-        const detalle = alerta.DETALLE_SANCION || alerta.detalle || alerta.motivo || alerta.MOTIVO_SANCION || 'Sanción activa'
+        const msg =
+          typeof data.alerta_sancion === 'string'
+            ? data.alerta_sancion
+            : data.alerta_sancion?.mensaje ||
+              data.alerta_sancion?.message ||
+              data.mensaje ||
+              data.message ||
+              'El usuario cuenta con una sanción activa.'
         Swal.fire({
           icon: 'warning',
           title: 'Usuario Sancionado',
-          html: `
-            <div style="text-align: left; font-size: 0.95rem;">
-              <p style="margin-bottom: 8px;">${alerta.mensaje || data.message || 'El usuario cuenta con una sanción activa.'}</p>
-              <div style="background-color: #fff3cd; color: #664d03; border: 1px solid #ffe69c; border-radius: 6px; padding: 10px;">
-                <div><strong>Fecha Inicio Sanción:</strong> ${fechaInicio}</div>
-                <div><strong>Fecha Fin Sanción:</strong> ${fechaFin}</div>
-                <div><strong>Detalle de la Sanción:</strong> ${detalle}</div>
-              </div>
-            </div>
-          `,
+          text: msg,
           confirmButtonColor: '#dc3545',
           confirmButtonText: 'Entendido',
         })
       } else if (data?.sancion) {
+        const msg =
+          typeof data.sancion === 'string'
+            ? data.sancion
+            : data.sancion?.mensaje ||
+              data.sancion?.message ||
+              data.mensaje ||
+              data.message ||
+              'El usuario cuenta con una sanción activa.'
         Swal.fire({
           icon: 'warning',
-          title: 'Atención',
-          text: data.sancion,
+          title: 'Usuario Sancionado',
+          text: msg,
+          confirmButtonColor: '#dc3545',
+          confirmButtonText: 'Entendido',
+        })
+      } else if (data?.mensaje) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Usuario Sancionado',
+          text: data.mensaje,
           confirmButtonColor: '#dc3545',
           confirmButtonText: 'Entendido',
         })

@@ -1,24 +1,19 @@
 import { useState, useCallback } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch } from 'react-redux'
 import Swal from 'sweetalert2'
-import { RootState, AppDispatch } from '@/store'
-import { PersonasMejoresReport } from '@/Service/tab/Persona'
-import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
-import{descargarArchivo} from '@/utils/downloadUtils'
+import { AppDispatch } from '@/store'
+import { DescargarReporteExcelPersonas, PersonasMejoresReport } from '@/Service/tab/Persona'
+import{descargarReporteDesdeApi, extraerRutaExcel} from '@/utils/downloadUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
-  limpiarReporte,
   PersonaReporteItem,
 } from '@/slices/reporteSlice'
 
-export { VITE_SERVER_URL_REPORT, descargarArchivo }
 export type { PersonaReporteItem }
 
 export const useReporteMejores = () => {
   const dispatch = useDispatch<AppDispatch>()
-  const reporteState = useSelector((state: RootState) => state.reportes)
-
   const [usuarios, setUsuarios] = useState<PersonaReporteItem[]>([])
   const [excelLink, setExcelLink] = useState<string | null>(null)
   const [anoMejor, setAnoMejor] = useState<string>('')
@@ -70,7 +65,6 @@ export const useReporteMejores = () => {
 
     setUsuarios([])
     setExcelLink(null)
-    dispatch(limpiarReporte())
 
     try {
       const params = {
@@ -100,7 +94,7 @@ export const useReporteMejores = () => {
             Number(b.CANTIDAD_PRESTAMOS || 0) - Number(a.CANTIDAD_PRESTAMOS || 0),
         )
 
-      const rutaExcel: string | null = data?.excel?.nombre || data?.excel_path || null
+      const rutaExcel: string | null = extraerRutaExcel(data)
 
       setUsuarios(personasFiltradas)
       setExcelLink(rutaExcel)
@@ -111,7 +105,7 @@ export const useReporteMejores = () => {
           tipoReporte: 'usuarios_mejores',
           archivoDescarga: rutaExcel,
           total: personasFiltradas.length,
-          filtros: { anoMejor: anio },
+          filtros: { anoMejor },
         }),
       )
 
@@ -129,7 +123,6 @@ export const useReporteMejores = () => {
       console.error('Error al obtener ranking de mejores usuarios:', error)
       setUsuarios([])
       setExcelLink(null)
-      dispatch(limpiarReporte())
       const respData = error?.response?.data
       const errStr = typeof respData === 'string' ? respData : JSON.stringify(respData || '')
       const errorMsg = error?.response?.data?.message || error?.message || ''
@@ -162,7 +155,7 @@ export const useReporteMejores = () => {
     } finally {
       setIsLoading(false)
     }
-  }, [anoMejor, canGenerarRankingUsuarios, verificarAccionEnServidor, dispatch])
+  }, [anoMejor, canGenerarRankingUsuarios, verificarAccionEnServidor])
 
   const handleDescargarExcel = useCallback(async () => {
     if (!canDescargarRankingUsuarios) {
@@ -188,19 +181,17 @@ export const useReporteMejores = () => {
       return
     }
 
-    const downloadLink = excelLink || reporteState.archivoDescarga
-    if (downloadLink) {
-      await descargarArchivo(`${VITE_SERVER_URL_REPORT}/personas/${downloadLink}`)
+    if (excelLink){
+      await descargarReporteDesdeApi(DescargarReporteExcelPersonas, excelLink)
     }
-  }, [canDescargarRankingUsuarios, excelLink, reporteState.archivoDescarga, verificarAccionEnServidor])
+  }, [canDescargarRankingUsuarios, excelLink, verificarAccionEnServidor])
 
   const handleReset = useCallback(() => {
     setAnoMejor('')
     setUsuarios([])
     setExcelLink(null)
     setHaBuscado(false)
-    dispatch(limpiarReporte())
-  }, [dispatch])
+  }, [])
 
   return {
     anoMejor,

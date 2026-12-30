@@ -11,23 +11,21 @@ import {
 import CIcon from '@coreui/icons-react'
 import { cilPeople, cilShieldAlt } from '@coreui/icons'
 import useUsers from '@/hooks/adm-user/useUsers'
-import useRoles from '@/hooks/admin-roles/useRoles'
 import useRolesUsuariosMatriz from '@/hooks/admin-roles/useRolesUsuariosMatriz'
 import { AdminUsuario } from '@/models/adm/user.model'
 import { AdminRol } from '@/models/adm/rol.model'
 
 interface UserMatrixTableProps {
   userState: ReturnType<typeof useUsers>
-  rolesState: ReturnType<typeof useRoles>
   matriz: ReturnType<typeof useRolesUsuariosMatriz>
 }
 
 export const UserMatrixTable = ({
   userState,
-  rolesState,
   matriz,
 }: UserMatrixTableProps) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const rolesColumnas = matriz.rolesDisponibles
 
   useEffect(() => {
     const el = scrollContainerRef.current
@@ -46,9 +44,9 @@ export const UserMatrixTable = ({
     return () => {
       el.removeEventListener('wheel', handleWheel)
     }
-  }, [matriz.loadingUsuarios, rolesState.roles])
+  }, [matriz.loadingUsuarios, rolesColumnas])
 
-  const isLoading = rolesState.loading || matriz.loadingUsuarios
+  const isLoading = matriz.loadingUsuarios
 
   return (
     <CCard className="shadow-sm border-0 mb-4">
@@ -58,7 +56,7 @@ export const UserMatrixTable = ({
           <span>Matriz de Usuarios y Roles</span>
         </span>
         <span className="text-body-secondary small">
-          Total usuarios registrados: <strong>{matriz.usuarios.length}</strong>
+          Total registrados: <strong>{matriz.usuarios.length}</strong>
         </span>
       </CCardHeader>
 
@@ -72,7 +70,7 @@ export const UserMatrixTable = ({
               <CSpinner variant="grow" color="primary" />
             </CElementCover>
           </div>
-        ) : matriz.errorUsuarios || rolesState.errorMsg ? (
+        ) : matriz.errorUsuarios ? (
           <div className="text-center py-5 px-4">
             <div
               className="rounded-circle d-inline-flex align-items-center justify-content-center mb-3"
@@ -82,14 +80,14 @@ export const UserMatrixTable = ({
             </div>
             <h5 className="fw-bold text-danger mb-2">Acceso Restringido en el Servidor</h5>
             <p className="text-muted mx-auto mb-0" style={{ maxWidth: '520px', fontSize: '0.95rem' }}>
-              {matriz.errorUsuarios || rolesState.errorMsg}
+              {matriz.errorUsuarios}
             </p>
           </div>
         ) : matriz.usuarios.length === 0 ? (
         <div className="text-center py-5 text-secondary">
           <p className="mb-0">No se encontraron usuarios registrados en el sistema.</p>
         </div>
-        ) : rolesState.roles.length === 0 ? (
+        ) : rolesColumnas.length === 0 ? (
         <div className="text-center py-5 text-secondary">
           <p className="mb-0">No se encontraron roles configurados.</p>
         </div>
@@ -119,7 +117,7 @@ export const UserMatrixTable = ({
                 >
                   Usuarios / Nombres
                 </th>
-                {rolesState.roles.map((rol: AdminRol) => {
+                {rolesColumnas.map((rol: AdminRol) => {
                   const rolId = Number(rol.ID_ROL)
                   const nombreRol = String(rol.NOMBRE_ROL || `Rol ${rolId}`)
                   const nivelRol = Number(rol.NIVEL_ROL || 1)
@@ -218,7 +216,7 @@ export const UserMatrixTable = ({
                     </td>
 
                     {/* Celdas con Checkbox por cada Rol */}
-                    {rolesState.roles.map((rol: AdminRol) => {
+                    {rolesColumnas.map((rol: AdminRol) => {
                       const rolId = Number(rol.ID_ROL)
                       const isChecked = matriz.isRolAsignado(usuarioId, rolId)
                       const nombreRol = String(rol.NOMBRE_ROL || `Rol ${rolId}`)

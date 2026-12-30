@@ -1,24 +1,19 @@
 import { useState, useCallback } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
+import { useDispatch } from 'react-redux'
 import Swal from 'sweetalert2'
-import { RootState, AppDispatch } from '@/store'
-import { Mes } from '@/Service/rco/Prestamos'
-import { VITE_SERVER_URL_REPORT } from '@/utils/imageUtils'
-import{descargarArchivo} from '@/utils/downloadUtils'
+import { AppDispatch } from '@/store'
+import { DescargarReporteExcelPrestamos, Mes } from '@/Service/rco/Prestamos'
+import{descargarReporteDesdeApi, extraerRutaExcel} from '@/utils/downloadUtils'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import {
   setReporteActivo,
-  limpiarReporte,
   PrestamoReporteItem,
 } from '@/slices/reporteSlice'
 
-export { VITE_SERVER_URL_REPORT, descargarArchivo }
 export type { PrestamoReporteItem }
 
 export const useReportePrestamosMensuales = () => {
   const dispatch = useDispatch<AppDispatch>()
-  const reporteState = useSelector((state: RootState) => state.reportes)
-
   const [fechaMes, setFechaMes] = useState<string>('')
   const [prestamos, setPrestamos] = useState<PrestamoReporteItem[]>([])
   const [excelLink, setExcelLink] = useState<string | null>(null)
@@ -69,7 +64,6 @@ export const useReportePrestamosMensuales = () => {
 
     setPrestamos([])
     setExcelLink(null)
-    dispatch(limpiarReporte())
 
     try {
       const params = {
@@ -87,7 +81,7 @@ export const useReportePrestamosMensuales = () => {
         (p: PrestamoReporteItem) => p.ESTADOINSCRIPCION_PERSONA !== 1,
       )
 
-      const rutaExcel: string | null = data?.excel?.nombre || data?.excel_path || null
+      const rutaExcel: string | null = extraerRutaExcel(data)
 
       setPrestamos(filtrados)
       setExcelLink(rutaExcel)
@@ -116,7 +110,6 @@ export const useReportePrestamosMensuales = () => {
       console.error('Error al obtener préstamos mensuales', error)
       setPrestamos([])
       setExcelLink(null)
-      dispatch(limpiarReporte())
       const respData = error?.response?.data
       const errStr = typeof respData === 'string' ? respData : JSON.stringify(respData || '')
       const errorMsg = error?.response?.data?.message || error?.message || ''
@@ -150,7 +143,7 @@ export const useReportePrestamosMensuales = () => {
     } finally {
       setIsLoading(false)
     }
-  }, [canGenerarPrestamosMensuales, fechaMes, verificarAccionEnServidor, dispatch])
+  }, [canGenerarPrestamosMensuales, fechaMes, verificarAccionEnServidor])
 
   const handleDescargarExcel = useCallback(async () => {
     if (!canDescargarPrestamosMensuales) {
@@ -176,19 +169,19 @@ export const useReportePrestamosMensuales = () => {
       return
     }
 
-    const downloadLink = excelLink || reporteState.archivoDescarga
-    if (downloadLink) {
-      await descargarArchivo(`${VITE_SERVER_URL_REPORT}/prestamos/${downloadLink}`)
+    if (excelLink){
+      await descargarReporteDesdeApi(DescargarReporteExcelPrestamos, excelLink)
     }
-  }, [canDescargarPrestamosMensuales, excelLink, reporteState.archivoDescarga, verificarAccionEnServidor])
+
+
+  }, [canDescargarPrestamosMensuales, excelLink, verificarAccionEnServidor])
 
   const handleReset = useCallback(() => {
     setFechaMes('')
     setPrestamos([])
     setExcelLink(null)
     setHaBuscado(false)
-    dispatch(limpiarReporte())
-  }, [dispatch])
+  }, [])
 
   return {
     fechaMes,

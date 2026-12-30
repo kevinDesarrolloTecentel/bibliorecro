@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import Swal from 'sweetalert2'
 import { GeneroLib } from '@/models/rco/genero.model'
 import { ActualizarGenLib, EliminarGenLib, ListarGeneroLib, NuevoGenLib } from '@/Service/rco/GenLib'
+import { clearPaginatedCatalogoCache } from './usePaginatedCatalogo'
 import { usePermissions } from '@/hooks/auth/usePermissions'
 import { RootState, AppDispatch } from '@/store'
 import {
@@ -83,6 +84,7 @@ export const useGeneroL = ({
 
   const searchDebounceRef = useRef<NodeJS.Timeout | null>(null)
   const isFirstRender = useRef(true)
+  const skipNextDebounceRef = useRef(false)
 
   const handleSetGeneroSeleccionado = useCallback(
     (gen: GeneroLib | null | ((prev: GeneroLib | null) => GeneroLib | null)) => {
@@ -182,12 +184,16 @@ export const useGeneroL = ({
       isFirstRender.current = false
       return
     }
+    if (skipNextDebounceRef.current) {
+      skipNextDebounceRef.current = false
+      return
+    }
 
     if (searchDebounceRef.current) {
       clearTimeout(searchDebounceRef.current)
     }
     searchDebounceRef.current = setTimeout(() => {
-      fetchGenerol(1, busquedaGenerol, true)
+      fetchGenerol(1, busquedaGenerol, false)
     }, 400)
 
     return () => {
@@ -200,14 +206,21 @@ export const useGeneroL = ({
   const handlePageChange = useCallback(
     (page: number) => {
       if (page >= 1 && page <= totalPaginas && page !== paginaActual) {
-        fetchGenerol(page, busquedaGenerol, true)
+        fetchGenerol(page, busquedaGenerol, false)
       }
     },
     [fetchGenerol, busquedaGenerol, totalPaginas, paginaActual],
   )
 
   const handleRecargar = useCallback(async () => {
-    setBusquedaGenerol('')
+    if (searchDebounceRef.current) {
+      clearTimeout(searchDebounceRef.current)
+      searchDebounceRef.current = null
+    }
+    setBusquedaGenerol((prev) => {
+      if (prev !== '') skipNextDebounceRef.current = true
+      return ''
+    })
     dispatch(setGeneroSeleccionado(null))
     await fetchGenerol(1, '', false)
   }, [fetchGenerol, dispatch])
@@ -331,6 +344,7 @@ export const useGeneroL = ({
         if (generoEnEdicion) {
           const id = generoEnEdicion.ID_RCOGENERO ?? generoEnEdicion.id ?? ''
           await ActualizarGenLib(id, payload)
+          clearPaginatedCatalogoCache(ListarGeneroLib)
 
           Swal.fire({
             icon: 'success',
@@ -351,6 +365,7 @@ export const useGeneroL = ({
           }
         } else {
           const res = await NuevoGenLib(payload)
+          clearPaginatedCatalogoCache(ListarGeneroLib)
 
           Swal.fire({
             icon: 'success',
@@ -447,6 +462,7 @@ export const useGeneroL = ({
 
         try {
           await EliminarGenLib(id)
+          clearPaginatedCatalogoCache(ListarGeneroLib)
           Swal.fire({
             icon: 'success',
             title: '¡Género eliminado!',

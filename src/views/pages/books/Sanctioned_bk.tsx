@@ -142,7 +142,7 @@ const Sanctioned_bk: React.FC = () => {
             <span>Listado de Usuarios Sancionados</span>
           </span>
           <span className="text-body-secondary small">
-            Total recibidos: <strong>{totalRegistros}</strong>
+            Total registrados: <strong>{totalRegistros}</strong>
           </span>
         </CCardHeader>
 

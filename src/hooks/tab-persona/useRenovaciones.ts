@@ -54,7 +54,13 @@ export const useRenovaciones = () => {
     setDetails((prev) => (prev.includes(id) ? [] : [id]))
   }
 
+  const handlePageChange = (nuevaPagina: number) => {
+    setDetails([])
+    setPaginaActual(nuevaPagina)
+  }
+
   const handleSearchChange = (term: string) => {
+    setDetails([])
     setSearchTerm(term || '')
     setPaginaActual(1)
   }
@@ -110,6 +116,7 @@ export const useRenovaciones = () => {
     (filters: Record<string, any>) => {
       const rawTipo = filters?.tipo !== undefined && filters?.tipo !== null ? String(filters.tipo).trim() : ''
       tipoFiltroRef.current = rawTipo
+      setDetails([])
       setTipoFiltro(rawTipo)
       setPaginaActual(1)
       fetchSolicitudes(rawTipo)
@@ -221,11 +228,17 @@ export const useRenovaciones = () => {
 
     setSubmitting(true)
     try {
+      const rawFechaPersona = String(solicitudSeleccionada.FECHA_PERSONA ?? '').trim()
+      const fechaPersona =
+        rawFechaPersona && rawFechaPersona !== 'No registrada'
+          ? rawFechaPersona.split('T')[0].split(' ')[0]
+          : ''
+
       await AceptarInscripcionNew({
         ID_PERSONA: solicitudSeleccionada.ID_PERSONA,
         tipo_usuario: solicitudSeleccionada.tipo_usuario,
         ID_INSCRIPCION: solicitudSeleccionada.ID_INSCRIPCION,
-        FECHA_PERSONA: solicitudSeleccionada.FECHA_PERSONA,
+        FECHA_PERSONA: fechaPersona,
         DETALLE_RENOVACIONES: detalleRenovacion.trim(),
       })
 
@@ -266,7 +279,7 @@ export const useRenovaciones = () => {
     searchTerm,
     setSearchTerm: handleSearchChange,
     paginaActual: validActivePage,
-    setPaginaActual,
+    setPaginaActual: handlePageChange,
     itemsPerPage,
     setItemsPerPage,
     totalRegistros,

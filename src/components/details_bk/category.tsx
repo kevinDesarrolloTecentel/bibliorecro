@@ -42,6 +42,15 @@ const ModalCateContent: React.FC<{ hook: ReturnType<typeof useCategoria> }> = ({
     setCodigoCategoria(soloNumeros)
   }
 
+  const puedeEnviar = categoriaEnEdicion ? canActualizarCategoria : canGuardarCategoria
+  const textoBoton = guardando
+    ? categoriaEnEdicion
+      ? 'Actualizando...'
+      : 'Guardando...'
+    : categoriaEnEdicion
+      ? 'Actualizar Categoría'
+      : 'Guardar Categoría'
+
   return (
     <CModal
       size="lg"
@@ -71,7 +80,7 @@ const ModalCateContent: React.FC<{ hook: ReturnType<typeof useCategoria> }> = ({
           </CCol>
 
           <CCol xs={12} md={4}>
-            <label className="form-label small fw-semibold text-muted">
+            <label htmlFor="codigoCategoria" className="form-label small fw-semibold text-muted">
               Código Categoría <span className="text-danger">*</span>
             </label>
             <CInputGroup>
@@ -79,17 +88,19 @@ const ModalCateContent: React.FC<{ hook: ReturnType<typeof useCategoria> }> = ({
                 <CIcon icon={cilTag} className="text-muted" />
               </CInputGroupText>
               <CFormInput
+                id="codigoCategoria"
                 type="text"
                 placeholder="Ej: 001"
                 value={codigoCategoria}
                 onChange={handleCodigoChange}
                 required
+                autoFocus
               />
             </CInputGroup>
           </CCol>
 
           <CCol xs={12} md={8}>
-            <label className="form-label small fw-semibold text-muted">
+            <label htmlFor="nombreCategoria" className="form-label small fw-semibold text-muted">
               Nombre de la Categoría <span className="text-danger">*</span>
             </label>
             <CInputGroup>
@@ -97,12 +108,12 @@ const ModalCateContent: React.FC<{ hook: ReturnType<typeof useCategoria> }> = ({
                 <CIcon icon={cilBookmark} className="text-muted" />
               </CInputGroupText>
               <CFormInput
+                id="nombreCategoria"
                 type="text"
                 placeholder="Ej: Ficción y Literatura"
                 value={nombreCategoria}
                 onChange={(e) => setNombreCategoria(e.target.value)}
                 required
-                autoFocus
               />
             </CInputGroup>
           </CCol>
@@ -121,54 +132,23 @@ const ModalCateContent: React.FC<{ hook: ReturnType<typeof useCategoria> }> = ({
           <CIcon icon={cilExitToApp} className="me-1" />
           Cancelar
         </CButton>
-        {categoriaEnEdicion ? (
-          canActualizarCategoria && (
-            <CButton
-              color="success"
-              variant="outline"
-              size="sm"
-              type="submit"
-              form="formModalCategoria"
-              disabled={guardando || !codigoCategoria.trim() || !nombreCategoria.trim()}
-              className="d-flex align-items-center gap-1 shadow-sm hover:text-white"
-            >
-              {guardando ? (
-                <>
-                  <CSpinner size="sm" className="me-1" />
-                  Actualizando...
-                </>
-              ) : (
-                <>
-                  <CIcon icon={cilSave} className="me-1" />
-                  Actualizar Categoría
-                </>
-              )}
-            </CButton>
-          )
-        ) : (
-          canGuardarCategoria && (
-            <CButton
-              color="success"
-              variant="outline"
-              type="submit"
-              size="sm"
-              form="formModalCategoria"
-              disabled={guardando || !codigoCategoria.trim() || !nombreCategoria.trim()}
-              className="d-flex align-items-center gap-1 shadow-sm hover:text-white"
-            >
-              {guardando ? (
-                <>
-                  <CSpinner size="sm" className="me-1" />
-                  Guardando...
-                </>
-              ) : (
-                <>
-                  <CIcon icon={cilSave} className="me-1" />
-                  Guardar Categoría
-                </>
-              )}
-            </CButton>
-          )
+        {puedeEnviar && (
+          <CButton
+            color="success"
+            variant="outline"
+            size="sm"
+            type="submit"
+            form="formModalCategoria"
+            disabled={guardando || !codigoCategoria.trim() || !nombreCategoria.trim()}
+            className="d-flex align-items-center gap-1 shadow-sm hover:text-white"
+          >
+            {guardando ? (
+              <CSpinner size="sm" className="me-1" />
+            ) : (
+              <CIcon icon={cilSave} className="me-1" />
+            )}
+            <span>{textoBoton}</span>
+          </CButton>
         )}
       </CModalFooter>
     </CModal>

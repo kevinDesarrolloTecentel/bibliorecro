@@ -19,7 +19,13 @@ const RootRedirect = () => {
 const AppContent = () => {
   return (
     <CContainer lg className="px-4">
-      <Suspense fallback={<CSpinner color="primary" />}>
+      <Suspense
+        fallback={
+          <div className="d-flex justify-content-center align-items-center py-5" style={{ minHeight: '60vh' }}>
+            <CSpinner color="primary" variant="grow" />
+          </div>
+        }
+      >
         <Routes>
           {routes.map((route, idx) => {
             if (!route.element) return null

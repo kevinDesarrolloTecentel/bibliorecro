@@ -3,6 +3,7 @@
 );
 @use "@coreui/chartjs/scss/coreui-chartjs";
 @use "vendors/simplebar";
+@use "reports";
 
 body {
   background-color: var(--cui-tertiary-bg);
@@ -224,6 +225,7 @@ body {
 
 html {
   overflow-y: scroll;
+  scrollbar-gutter: stable;
 }
 
 /* Solo para Firefox (no muestra flechas) */
@@ -358,6 +360,34 @@ input::-ms-clear {
     box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
     border: 1px solid rgba(0, 0, 0, 0.1) !important;
   }
+}
+
+// Cuadrícula de selección de roles dentro de ModalAccionesPantalla
+.modal-roles-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+
+  @media (max-width: 576px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// Bloquear scroll del fondo cuando hay un modal (CoreUI), alerta (SweetAlert2)
+// o bloqueo de carga abierto, permitiendo el scroll únicamente dentro del modal
+html:has(body.modal-open),
+html:has(body.swal2-shown),
+html:has(.tejuelos-loading-overlay),
+body.modal-open,
+body.swal2-shown {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+.modal,
+.modal-dialog-scrollable .modal-body,
+.swal2-container {
+  overscroll-behavior: contain;
 }
 
 
